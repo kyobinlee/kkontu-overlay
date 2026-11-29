@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꼰투 운영 패널</title>
+<script>document.write('<script src="data/대회.js?v=' + Date.now() + '"><\/script>');</script>
+<style>
+@font-face { font-family: "PretendardL"; src: url("fonts/Pretendard-Regular.woff2"); font-weight: 400; }
+@font-face { font-family: "PretendardL"; src: url("fonts/Pretendard-SemiBold.woff2"); font-weight: 600; }
+@font-face { font-family: "PretendardL"; src: url("fonts/Pretendard-Bold.woff2"); font-weight: 700; }
+:root {
+  --bg: #1e1f24; --panel: #272930; --line: #3a3d46; --text: #e8e9ec; --dim: #9aa0ab;
+  --accent: #3b82f6; --on: #16a34a; --red: #d7263d; --blue: #2f6fdb; --warn: #d97706;
+  --gap: 6px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "PretendardL", "Pretendard", "Noto Sans KR", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 8px 8px 40px; }
+
+/* 박스: 늘 펴진 것(section)과 접는 것(details) 이 같은 모양 */
+.box { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+.box > * + *, .body > * + * { margin-top: 8px; }
+.box > h2, .box > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0;
+  font-size: 13px; font-weight: 700; color: var(--dim); min-height: 22px; }
+.box > h2 > :last-child, .box > summary > :last-child { text-align: right; }
+.box > summary { cursor: pointer; list-style: none; user-select: none; }
+.box > summary::-webkit-details-marker { display: none; }
+.box > summary .name::before { content: "▸"; display: inline-block; width: 16px; color: var(--dim); }
+.box[open] > summary .name::before { content: "▾"; }
+.box > summary .info { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+h3 { margin: 0; font-size: 12px; font-weight: 700; color: var(--dim); display: flex; justify-content: space-between; align-items: center; }
+
+/* 단추: 글자는 늘 가운데, 같은 줄의 단추는 같은 높이 */
+button { font: inherit; font-weight: 600; color: var(--text); background: #343741; border: 1px solid #454956; border-radius: 6px;
+  padding: 6px 6px; min-height: 40px; min-width: 0; cursor: pointer; line-height: 1.25; text-align: center; word-break: keep-all;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+button:hover { background: #3d414c; }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.big { font-size: 17px; min-height: 50px; }
+button.tog.on { background: var(--on); border-color: var(--on); color: #fff; }
+button .kbd { display: block; }
+button.primary .kbd { color: #dbeafe; }
+.kbd { font-size: 11px; color: var(--dim); font-weight: 400; }
+.g2, .g3, .g4, .g5, .nav, .wide { display: grid; gap: var(--gap); grid-auto-rows: 1fr; }
+.g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); }
+.g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); }
+.nav { grid-template-columns: 1fr 2fr 1fr; } .wide { grid-template-columns: 2fr 1fr; }
+.pick { display: grid; grid-template-columns: 44px 1fr 44px; gap: var(--gap); }
+.steps button { min-height: 58px; font-size: 13px; padding: 4px 2px; }
+.steps button.cur, .order button.cur { background: var(--warn); border-color: var(--warn); color: #fff; opacity: 1; }
+.order { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--gap); grid-auto-rows: 1fr; }
+.order button { align-items: flex-start; text-align: left; font-size: 12px; font-weight: 400; min-height: 48px; padding: 6px 8px; }
+.order button b { font-size: 14px; }
+.order button.done { opacity: .45; }
+.status { font-size: 14px; font-weight: 600; background: #1a1b20; border-radius: 6px; padding: 7px 10px; min-height: 34px; display: flex; align-items: center; }
+
+/* 입력 칸: 이름표 위, 칸 아래. 한 줄에 놓인 칸은 아래 선을 맞춘다 */
+textarea, select, input { font: inherit; color: var(--text); background: #1a1b20; border: 1px solid #454956; border-radius: 6px; padding: 7px 8px; width: 100%; min-width: 0; }
+select, input { min-height: 36px; }
+textarea { resize: vertical; line-height: 1.5; display: block; }
+label.f { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; font-size: 12px; color: var(--dim); min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--gap); align-items: end; }
+.checks { display: grid; gap: 2px; }
+label.c { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); min-height: 30px; cursor: pointer; }
+label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin: 0; padding: 0; }
+
+.clockbox { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.clockbox .clk { font-size: 48px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.clockbox .ph { font-size: 14px; font-weight: 700; color: var(--dim); text-align: right; }
+.clockbox.rest .clk { color: #8fb6ff; }
+.clockbox.run .clk { color: #4ade80; }
+.vs { font-size: 14px; font-weight: 700; }
+.vs .r { color: #ff7b8a; } .vs .b { color: #86aefc; }
+.st { font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #6b7280; }
+.st.ok::before { background: #22c55e; } .st.bad::before { background: #ef4444; }
+.sts { display: inline-flex; gap: 10px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.side { display: grid; gap: 4px; align-content: start; }
+.side.red h3 { color: #ff7b8a; } .side.blue h3 { color: #86aefc; }
+.rplist { display: grid; gap: 2px; max-height: 190px; overflow-y: auto; background: #1a1b20; border-radius: 6px; padding: 6px 8px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.tabs button { min-height: 34px; border-radius: 0; font-size: 13px; background: #2c2f38; color: var(--dim); }
+.tabs button:first-child { border-radius: 6px 0 0 6px; } .tabs button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rplist .rd { font-size: 12px; font-weight: 700; color: var(--dim); margin-top: 4px; }
+.rplist .rd.cur { color: #fbbf24; }
+.rplist label.c { font-variant-numeric: tabular-nums; }
+.rplist label.c.play { color: #4ade80; font-weight: 700; }
+.rplist .none { font-size: 12px; color: var(--dim); }
+.hint { font-size: 12px; color: var(--dim); margin-bottom: 0; }
+@media (max-width: 420px) { .two { grid-template-columns: 1fr; } .g4 { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <details class="box" id="uiBox">
+    <summary><span class="name">UI 순서</span><span class="info" id="uiMatch">-</span></summary>
+    <div class="body">
+    <div class="g5 steps" id="uiSteps">
+      <button data-ui="ui_profile" data-step="profile"><span>양선수<br>소개</span></button>
+      <button data-ui="ui_red" data-step="red"><span>홍<br>프로필</span></button>
+      <button data-ui="ui_blue" data-step="blue"><span>청<br>프로필</span></button>
+      <button data-ui="ui_timer" data-step="timer"><span>타이머<br>시작</span></button>
+      <button data-ui="ui_off" data-step="done"><span>경기<br>끝</span></button>
+    </div>
+    <div class="nav">
+      <button data-ui="ui_prev"><span>◀ 이전</span><span class="kbd">F2</span></button>
+      <button class="primary big" data-ui="ui_next"><span>다음 ▶</span><span class="kbd">F1</span></button>
+      <button data-ui="match_pick"><span>경기 바꾸기</span><span class="kbd">F3</span></button>
+    </div>
+    <div class="wide">
+      <button class="primary" id="roundStart">라운드 시작</button>
+      <button class="tog" id="autoOn">휴식 자동</button>
+    </div>
+    <div class="status" id="autoSt">대기</div>
+    <h3><span>경기 순서</span><span class="kbd">눌러서 바꾸기 · ✓ 끝난 경기</span></h3>
+    <div class="order" id="orderGrid"></div>
+    <div class="g2">
+      <button id="orderUndo">지금 경기 ✓ 지우기</button>
+      <button id="orderReset">✓ 모두 지우기</button>
+    </div>
+    </div>
+  </details>
+
+  <section class="box">
+    <h2><span>경기</span><span class="sts"><span id="bcSt" class="st ok">같은 PC</span><span id="wsSt" class="st">웹소켓 꺼짐</span></span></h2>
+    <div class="pick">
+      <button id="prevM">◀</button>
+      <select id="matchSel"></select>
+      <button id="nextM">▶</button>
+    </div>
+    <div class="vs" id="vsLine"></div>
+    <div class="g3">
+      <button class="tog" data-show="pair">양선수 소개</button>
+      <button class="tog" data-show="red">홍 카드</button>
+      <button class="tog" data-show="blue">청 카드</button>
+      <button class="tog" data-show="timer">타이머</button>
+      <button class="tog" data-show="cast">해설진</button>
+      <button class="tog" data-show="ad">광고</button>
+      <button class="tog" data-show="rest">대기화면</button>
+      <button data-rp="save">리플레이 저장</button>
+    </div>
+    <div class="g2">
+      <button data-rpx="round"><span>라운드 리플레이</span><span class="kbd">이번 라운드 · 50%</span></button>
+      <button data-rpx="match"><span>경기 전체 리플레이</span><span class="kbd">이 경기 · 100%</span></button>
+      <button data-rpx="today"><span>대회 전체 리플레이</span><span class="kbd">오늘 전부 · 100% · 소리</span></button>
+      <button data-rp="stop"><span>리플레이 끄기</span><span class="kbd">원래 화면으로</span></button>
+    </div>
+    <div class="checks">
+      <label class="c"><input class="autoReplay" type="checkbox">휴식 5초 뒤 이번 라운드 리플레이</label>
+    </div>
+  </section>
+
+  <details class="box" id="boxTimer">
+    <summary><span class="name">라운드 타이머</span><span class="info" id="tSum"></span></summary>
+    <div class="body">
+      <div class="clockbox" id="tBox"><span class="clk" id="tClk">3:00</span><span class="ph" id="tPh">ROUND 1 / 4</span></div>
+      <div class="wide">
+        <button class="primary big" id="tGo">시작</button>
+        <button class="big" id="tRest">휴식</button>
+      </div>
+      <div class="g2">
+        <button id="tReset"><span>초기화</span><span class="kbd">현재 라운드 처음으로</span></button>
+        <button id="tNew"><span>초기화</span><span class="kbd">1R 처음으로</span></button>
+      </div>
+      <div class="g2">
+        <button id="rDn">라운드 −</button><button id="rUp">라운드 +</button>
+      </div>
+      <div class="g4">
+        <button data-adj="-10">−10초</button><button data-adj="-1">−1초</button>
+        <button data-adj="1">+1초</button><button data-adj="10">+10초</button>
+      </div>
+      <div class="fields">
+        <label class="f">라운드 (초)<input id="roundSec" type="number" min="30" step="30"></label>
+        <label class="f">휴식 (초)<input id="restSec" type="number" min="10" step="10"></label>
+        <label class="f">카드 한 장 (초)<input id="cardSec" type="number" min="3" max="30"></label>
+      </div>
+      <div class="checks">
+        <label class="c"><input id="autoRest" type="checkbox">라운드 끝나면 휴식 자동</label>
+        <label class="c"><input id="autoNext" type="checkbox">휴식 끝나면 다음 라운드 자동 시작</label>
+        <label class="c"><input id="restCards" type="checkbox">휴식 때 리플레이 뒤에 홍·청 카드 보여 주기</label>
+        <label class="c"><input id="optFull" type="checkbox">마지막 10초에도 타이머 보이기</label>
+        <label class="c"><input id="optRest" type="checkbox">휴식 시간에도 타이머 보이기</label>
+      </div>
+      <p class="hint">스페이스 = 시작/정지. 2라운드부터는 종이 울리면 위의 「라운드 시작」. 라운드가 끝나면 휴식 타이머 → 5초 뒤 이번 라운드 리플레이(리플레이 박스에서 켬) → 휴식이 끝나면 다음 라운드가 자동입니다.</p>
+    </div>
+  </details>
+
+  <details class="box" id="boxWait">
+    <summary><span class="name">대기화면</span><span class="info" id="wSum"></span></summary>
+    <div class="body">
+      <div class="clockbox" id="wBox"><span class="clk" id="wClk">10:00</span><span class="ph" id="wPh">멈춤</span></div>
+      <div class="fields">
+        <label class="f">분<input id="wMin" type="number" min="0" max="180" step="1"></label>
+        <label class="f">초<input id="wSec" type="number" min="0" max="59" step="1"></label>
+      </div>
+      <div class="g3">
+        <button class="primary" id="wStart">시작</button>
+        <button id="wStop">정지</button>
+        <button id="wReset">리셋</button>
+      </div>
+      <div class="fields">
+        <label class="c"><input id="bgmOn" type="checkbox">대기화면에서 BGM 틀기</label>
+        <label class="f">BGM 음량 (0~100)<input id="bgmVol" type="number" min="0" max="100" step="5"></label>
+      </div>
+      <label class="f">시계 위에 띄울 글 (비우면 숫자만)<input id="wLabel" placeholder="예: 4시에 메인매치 시작합니다"></label>
+      <label class="f">대기화면 아래 제목 (대회 이름)<input id="evName2"></label>
+      <p class="hint">경기 박스의 「대기화면」을 누르면 틀·카운트다운·BGM 이 같이 나옵니다. 「시작」은 적은 시간부터 다시 셉니다. 「리셋」은 적은 시간으로 되돌리고 멈춥니다.</p>
+    </div>
+  </details>
+
+  <details class="box" id="boxExtra">
+    <summary><span class="name">해설진 · 광고</span><span class="info"></span></summary>
+    <div class="body">
+      <div class="fields">
+        <label class="f">캐스터<input id="cast0" list="castNames0" placeholder="비우면 안 나옴"></label>
+        <label class="f">해설위원<input id="cast1" list="castNames1" placeholder="비우면 안 나옴"></label>
+      </div>
+      <datalist id="castNames0"><option value="김승원"><option value="김준원"></datalist>
+      <datalist id="castNames1"><option value="권중석"><option value="김광선"><option value="김정범"><option value="김지영"><option value="원우민"></datalist>
+      <label class="f">광고 (한 줄에 한 곳 · 「상호 | 전화」 · 그림은 「ads/파일이름.png」)
+        <textarea id="adList" rows="6" spellcheck="false"></textarea></label>
+      <div class="fields">
+        <label class="f">광고 한 장 (초)<input id="adSec" type="number" min="3" max="120"></label>
+        <label class="f">광고 자리<select id="adSide"><option value="left">좌하단</option><option value="right">우하단 (타이머와 겹침)</option></select></label>
+      </div>
+    </div>
+  </details>
+
+  <details class="box" id="boxReplay">
+    <summary><span class="name">리플레이</span><span class="info" id="rpSum"></span></summary>
+    <div class="body">
+      <div class="g3">
+        <button class="primary" data-rpx="round"><span>라운드 리플레이</span><span class="kbd">50%</span></button>
+        <button class="primary" data-rpx="match"><span>경기 전체 리플레이</span><span class="kbd">100%</span></button>
+        <button data-rp="stop"><span>리플레이 끄기</span><span class="kbd">원래 화면으로</span></button>
+      </div>
+      <button data-rpx="today"><span>대회 전체 리플레이</span><span class="kbd">오늘 저장한 것 모두 · 100% · 현장 소리 포함</span></button>
+      <h3><span>저장 목록</span><span class="kbd">체크 = 틀 것</span></h3>
+      <div class="tabs" id="rpTabs">
+        <button data-tab="round">현재 라운드 <span id="rpNR"></span></button>
+        <button data-tab="match">현재 경기 <span id="rpNM"></span></button>
+      </div>
+      <div class="rplist" id="rpList"><span class="none">웹소켓에 연결되면 나옵니다</span></div>
+      <h3><span>리플레이 카메라</span><span class="kbd" id="rpSec">체크한 카메라만 저장</span></h3>
+      <div class="checks" id="rpCams"><span class="hint">웹소켓에 연결되면 나옵니다</span></div>
+      <h3><span>한 개씩</span><span class="kbd">방금 저장한 것</span></h3>
+      <div class="g3">
+        <button data-rp="save_play">저장+재생</button>
+        <button data-rp="play_last">다시 재생</button>
+        <button data-rp="stop">멈춤</button>
+        <button data-rp="prev">◀ 이전</button>
+        <button data-rp="next">다음 ▶</button>
+        <button data-rp="speed">속도 전환</button>
+      </div>
+      <div class="g2">
+        <button data-rp="save">저장만</button>
+        <button data-rp="reel">하이라이트 묶음 갱신</button>
+      </div>
+      <div class="checks">
+        <label class="c"><input id="autoReplay" class="autoReplay" type="checkbox">휴식 5초 뒤 이번 라운드 리플레이 (마지막 라운드 뒤에는 안 틂)</label>
+        <label class="c"><input id="autoBadge" type="checkbox" checked>재생 중 REPLAY 자동 표시</label>
+      </div>
+    </div>
+  </details>
+
+  <details class="box" id="wsBox">
+    <summary><span class="name">OBS 웹소켓 연결</span><span class="info kbd">키보드 F1~F8 · 리플레이</span></summary>
+    <div class="body">
+      <div class="fields">
+        <label class="f">주소<input id="wsUrl" value="ws://127.0.0.1:4455"></label>
+        <label class="f">비밀번호<input id="wsPw" type="password"></label>
+        <label class="f">리플레이 소스 이름<input id="rpSrc" value="하이라이트"></label>
+      </div>
+      <div class="g2"><button class="primary" id="wsGo">연결</button><button id="wsOff">끊기</button></div>
+      <p class="hint">OBS 도구 &gt; WebSocket 서버 설정에서 「서버 사용」을 켜고 비밀번호를 여기에 넣으세요. 연결하지 않아도 이 패널의 단추(UI 순서·그래픽·타이머)는 움직입니다. 명령 키보드(Ctrl+Shift+Alt+F1~F8)의 HTML 방식, 리플레이 단추, 자동 장면 전환은 연결해야 됩니다.</p>
+    </div>
+  </details>
+
+  <details class="box" id="editBox">
+    <summary><span class="name">경기 데이터 고치기</span><span class="info"></span></summary>
+    <div class="body">
+      <label class="f">대회 이름<input id="evName"></label>
+      <div class="fields">
+        <label class="f">체급<input data-k="weight"></label>
+        <label class="f">경기명<input data-k="bout"></label>
+        <label class="f">라운드<input data-k="rounds" type="number" min="1" max="12"></label>
+        <label class="f">제목 직접(선택)<input data-k="title"></label>
+      </div>
+      <div class="two">
+        <div class="side red"><h3>홍 코너</h3>
+          <label class="f">이름<input data-s="red" data-k="name"></label>
+          <label class="f">국가 코드<input data-s="red" data-k="country" placeholder="KR"></label>
+          <label class="f">전적<input data-s="red" data-k="record"></label>
+          <div class="g2"><label class="f">나이<input data-s="red" data-k="age" type="number"></label><label class="f">신장<input data-s="red" data-k="height" type="number"></label></div>
+          <label class="f">스탠스<input data-s="red" data-k="stance" list="stances"></label>
+          <label class="f">소속<input data-s="red" data-k="team"></label>
+          <label class="f">체중 (양선수 소개)<input data-s="red" data-k="weightKg" placeholder="53.52kg"></label>
+          <label class="f">사진 파일<input data-s="red" data-k="photo" placeholder="photos/01_red.webp"></label>
+        </div>
+        <div class="side blue"><h3>청 코너</h3>
+          <label class="f">이름<input data-s="blue" data-k="name"></label>
+          <label class="f">국가 코드<input data-s="blue" data-k="country" placeholder="KR"></label>
+          <label class="f">전적<input data-s="blue" data-k="record"></label>
+          <div class="g2"><label class="f">나이<input data-s="blue" data-k="age" type="number"></label><label class="f">신장<input data-s="blue" data-k="height" type="number"></label></div>
+          <label class="f">스탠스<input data-s="blue" data-k="stance" list="stances"></label>
+          <label class="f">소속<input data-s="blue" data-k="team"></label>
+          <label class="f">체중 (양선수 소개)<input data-s="blue" data-k="weightKg" placeholder="53.52kg"></label>
+          <label class="f">사진 파일<input data-s="blue" data-k="photo" placeholder="photos/01_blue.webp"></label>
+        </div>
+      </div>
+      <datalist id="stances"><option value="오소독스"><option value="사우스포"><option value="스위치"></datalist>
+      <div class="g4">
+        <button id="mAdd">경기 추가</button><button id="mDel">이 경기 삭제</button>
+        <button id="mUp">앞으로</button><button id="mDown">뒤로</button>
+      </div>
+      <div class="g3">
+        <button id="exJs">대회.js 내보내기</button>
+        <button id="imJs">파일 불러오기</button>
+        <button id="rsJs">기본 데이터로</button>
+      </div>
+      <input id="imFile" type="file" accept=".js,.json" hidden>
+      <p class="hint">고친 내용은 이 패널에 바로 저장됩니다. 노트북으로 옮길 때는 「대회.js 내보내기」 파일을 data 폴더에 덮어쓰세요.</p>
+    </div>
+  </details>
+</main>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+  const blankFighter = () => ({ name: "", country: "KR", record: "", age: "", height: "", weightKg: "", stance: "오소독스", team: "", photo: "" });
+
+  // ───────── 데이터 ─────────
+  const fileEv = window.KKONTU_EVENT || { name: "", roundSec: 180, restSec: 60, matches: [] };
+  const fileSig = JSON.stringify(fileEv).length + ":" + (fileEv.name || "") + ":" + fileEv.matches.map(m => m.red.name + m.blue.name).join("");
+  let ev = LS.get("kkontu-event", null);
+  if (!ev || LS.get("kkontu-event-file", "") !== fileSig) {
+    const prev = ev; ev = clone(fileEv);
+    // 해설진 이름과 타이머·광고 설정은 대회가 바뀌어도 패널에 적어 둔 것을 이어 쓴다
+    if (prev && !(ev.casters || []).some(c => c && c.name) && prev.casters) ev.casters = prev.casters;
+    if (prev && prev.opt && !ev.opt) ev.opt = prev.opt;
+    LS.set("kkontu-event-file", fileSig); LS.set("kkontu-event", ev);
+  }
+  // 옛 자료에 없는 칸 채우기
+  function normEv() {
+    if (!ev.matches.length) ev.matches.push({ weight: "", bout: "", rounds: 4, title: "", red: blankFighter(), blue: blankFighter() });
+    if (!Array.isArray(ev.casters) || !ev.casters.length) ev.casters = [{ role: "캐스터", name: "" }, { role: "해설위원", name: "" }];
+    if (!Array.isArray(ev.sponsors)) ev.sponsors = [];
+    ev.opt = Object.assign({ adSec: 8, adSide: "left", timerFull: false, timerRest: false, bgm: true, bgmVol: 0.35 }, ev.opt || {});
+  }
+  normEv();
+  const saveEv = () => LS.set("kkontu-event", ev);
+
+  const saved = LS.get("kkontu-panel", {});
+  const st = {
+    matchNo: Math.min(saved.matchNo || 1, ev.matches.length),
+    show: Object.assign({ bug: false, pair: false, red: false, blue: false, timer: false, cast: false, ad: false, rest: false, wait: false, replay: false }, saved.show || {}),
+    timer: { phase: "fight", round: 1, running: false, end: 0, remain: (ev.roundSec || 180) * 1000 },
+    wait: { running: false, end: 0, remain: (saved.waitSet || 600) * 1000, label: saved.waitLabel || "" },
+    replay: { speed: 50 },
+  };
+  const remainOf = c => c.running ? Math.max(0, c.end - Date.now()) : c.remain;
+  const cur = () => ev.matches[st.matchNo - 1];
+
+  // ───────── 보내기 ─────────
+  let bc = null; try { bc = new BroadcastChannel("kkontu-overlay"); } catch (e) { $("#bcSt").className = "st bad"; }
+  function snapshot() {
+    return {
+      v: 1, sentAt: Date.now(), matchNo: st.matchNo, total: ev.matches.length, match: cur(),
+      show: st.show, roundSec: ev.roundSec || 180, restSec: ev.restSec || 60, opt: ev.opt,
+      event: { name: ev.name, casters: ev.casters, sponsors: ev.sponsors },
+      timer: { phase: st.timer.phase, round: st.timer.round, running: st.timer.running, remainMs: remainOf(st.timer) },
+      wait: { running: st.wait.running, remainMs: remainOf(st.wait), label: st.wait.label },
+      replay: st.replay,
+    };
+  }
+  function send() {
+    const s = snapshot();
+    if (bc) bc.postMessage(s);
+    try { localStorage.setItem("kkontu-state", JSON.stringify(s)); } catch (e) {}
+    ws.emit(s);
+    { const p = LS.get("kkontu-panel", {}); Object.assign(p, { matchNo: st.matchNo, show: st.show, waitLabel: st.wait.label }); LS.set("kkontu-panel", p); }
+    paint();
+  }
+  setInterval(send, 2000);  // 2초마다 다시 보내 화면을 새로 띄워도 맞춰지게
+
+  // ───────── 화면 ─────────
+  function paintMatches() {
+    $("#matchSel").innerHTML = ev.matches.map((m, i) =>
+      `<option value="${i + 1}">${i + 1}경기 · ${m.red.name || "?"} vs ${m.blue.name || "?"}</option>`).join("");
+    $("#matchSel").value = st.matchNo;
+  }
+  function paintEditor() {
+    const m = cur();
+    $("#evName").value = ev.name || "";
+    $$("#editBox input[data-k]").forEach(inp => {
+      const s = inp.dataset.s, k = inp.dataset.k;
+      inp.value = (s ? m[s][k] : m[k]) ?? "";
+    });
+    $("#roundSec").value = ev.roundSec || 180;
+    $("#restSec").value = ev.restSec || 60;
+  }
+  function paint() {
+    const m = cur();
+    $("#vsLine").innerHTML = `<span class="r">${m.red.name || "홍"}</span> vs <span class="b">${m.blue.name || "청"}</span> · ${m.weight} ${m.bout} ${m.rounds}R`;
+    $$("button.tog[data-show]").forEach(b => b.classList.toggle("on", !!st.show[b.dataset.show]));
+    const t = st.timer;
+    $("#tClk").textContent = mmss(remainOf(t));
+    $("#tPh").textContent = t.phase === "rest" ? `휴식 · 다음 ${Math.min(t.round + 1, m.rounds)}R` : `ROUND ${t.round} / ${m.rounds}`;
+    $("#tBox").className = "clockbox" + (t.phase === "rest" ? " rest" : "") + (t.running ? " run" : "");
+    $("#tGo").textContent = t.running ? "정지" : "시작";
+    $("#wClk").textContent = mmss(remainOf(st.wait));
+    $("#wPh").textContent = st.wait.running ? "진행 중" : "멈춤";
+    $("#wBox").className = "clockbox" + (st.wait.running ? " run" : "");
+    $("#wStop").textContent = st.wait.running ? "정지" : "계속";
+    $("#tSum").textContent = `${t.phase === "rest" ? "휴식" : t.round + "R"} ${mmss(remainOf(t))}${t.running ? " ▶" : ""}`;
+    $("#wSum").textContent = mmss(remainOf(st.wait)) + (st.wait.running ? " ▶" : "");
+    paintUi(); paintRp();
+  }
+
+  // ───────── 경기·표시 ─────────
+  function setMatch(n) {
+    st.matchNo = Math.max(1, Math.min(ev.matches.length, n));
+    timerNewFight();
+    paintMatches(); paintEditor(); send();
+  }
+  $("#matchSel").onchange = e => setMatch(+e.target.value);
+  $("#prevM").onclick = () => setMatch(st.matchNo - 1);
+  $("#nextM").onclick = () => setMatch(st.matchNo + 1);
+  $$("button.tog[data-show]").forEach(b => b.onclick = () => {
+    const k = b.dataset.show;
+    window.kkontuCommand({ bug: "bug", pair: "pair_toggle", red: "red", blue: "blue", timer: "timer_show", cast: "cast", ad: "ad", rest: "rest_frame", wait: "wait", replay: "replay_badge" }[k]);
+  });
+
+  // ───────── 타이머 ─────────
+  const roundMs = () => (ev.roundSec || 180) * 1000, restMs = () => (ev.restSec || 60) * 1000;
+  function setClock(c, ms, run) { c.remain = ms; c.running = run; c.end = Date.now() + ms; }
+  function timerToggle() {
+    const t = st.timer;
+    if (t.running) { t.remain = remainOf(t); t.running = false; }
+    else {
+      if (remainOf(t) <= 0) return;
+      t.end = Date.now() + t.remain; t.running = true;
+      if (t.phase === "fight" && t.remain >= roundMs() - 500) { rpSend("mark", `${st.matchNo},${t.round}`); st.show.timer = true; }
+    }
+    send();
+  }
+  function timerNewFight() { st.timer.phase = "fight"; st.timer.round = 1; setClock(st.timer, roundMs(), false); }
+  $("#tGo").onclick = timerToggle;
+  $("#tRest").onclick = () => command("rest");
+  // 초기화: 그 라운드를 처음 시간으로 되돌리고 멈춰 둔다. 「시작」을 눌러야 다시 센다 (현재 라운드 / 1R)
+  const restartRound = fromFirst => {
+    stopSeq();
+    if (fromFirst) st.timer.round = 1;
+    st.timer.phase = "fight"; setClock(st.timer, roundMs(), false);
+    status(`${st.timer.round}라운드 초기화 — 「시작」을 누르면 셉니다`); send();
+  };
+  $("#tReset").onclick = () => restartRound(false);
+  $("#tNew").onclick = () => restartRound(true);
+  $("#rUp").onclick = () => { st.timer.round = Math.min(cur().rounds, st.timer.round + 1); st.timer.phase = "fight"; setClock(st.timer, roundMs(), false); send(); };
+  $("#rDn").onclick = () => { st.timer.round = Math.max(1, st.timer.round - 1); st.timer.phase = "fight"; setClock(st.timer, roundMs(), false); send(); };
+  $$("[data-adj]").forEach(b => b.onclick = () => {
+    const t = st.timer, d = +b.dataset.adj * 1000;
+    if (t.running) t.end += d; else t.remain = Math.max(0, t.remain + d);
+    send();
+  });
+  $("#roundSec").onchange = e => { ev.roundSec = Math.max(30, +e.target.value || 180); saveEv(); if (!st.timer.running && st.timer.phase === "fight") setClock(st.timer, roundMs(), false); send(); };
+  $("#restSec").onchange = e => { ev.restSec = Math.max(10, +e.target.value || 60); saveEv(); };
+  $("#autoRest").checked = saved.autoRest !== false;
+  $("#autoRest").onchange = e => { const p = LS.get("kkontu-panel", {}); p.autoRest = e.target.checked; LS.set("kkontu-panel", p); };
+  $("#restCards").checked = saved.restCards === true;
+  $("#restCards").onchange = e => { const p = LS.get("kkontu-panel", {}); p.restCards = e.target.checked; LS.set("kkontu-panel", p); };
+  $("#autoNext").checked = saved.autoNext !== false;
+  $("#autoNext").onchange = e => { const p = LS.get("kkontu-panel", {}); p.autoNext = e.target.checked; LS.set("kkontu-panel", p); };
+  addEventListener("keydown", e => {
+    if (e.code === "Space" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); timerToggle(); }
+  });
+
+  // ───────── 자동 진행 (휴식 순서·선수 소개) ─────────
+  // 순서: [replay] 이번 라운드 리플레이 → [red] 홍 카드 → [blue] 청 카드 → 끝. 손으로 표시를 바꾸면 멈춘다.
+  const panelCfg = LS.get("kkontu-panel", {});
+  let autoOn = panelCfg.autoOn !== false;
+  let seq = null;                // { steps: [...], i, at, label }
+  let replayPlaying = false;     // 웹소켓으로 본 리플레이 소스 상태
+  const REPLAY_DELAY_MS = 5000;
+  const cardMs = () => Math.max(3, +($("#cardSec").value || 10)) * 1000;
+  const savePanel = () => { const p = LS.get("kkontu-panel", {}); Object.assign(p, { autoOn, cardSec: +$("#cardSec").value, autoReplay: $("#autoReplay").checked }); LS.set("kkontu-panel", p); };
+  $("#cardSec").value = panelCfg.cardSec || 10;
+  $$(".autoReplay").forEach(c => c.checked = panelCfg.autoReplay !== false);
+  $("#cardSec").onchange = savePanel;
+  // 경기 박스와 리플레이 박스의 체크는 같은 설정
+  $$(".autoReplay").forEach(c => c.onchange = () => { $$(".autoReplay").forEach(o => o.checked = c.checked); savePanel(); });
+  const status = txt => { $("#autoSt").textContent = txt; };
+
+  function startSeq(kind) {
+    const steps = [];
+    // 리플레이는 휴식 5초 뒤에 튼다. 마지막 라운드가 끝난 뒤(final)에는 틀지 않는다
+    if (kind === "rest" && $("#autoReplay").checked && ws.ok) steps.push("hold", "replay");
+    if (kind === "intro" || (kind === "rest" && $("#restCards").checked)) steps.push("red", "blue");
+    steps.push("done");
+    seq = { kind, steps, i: -1, at: 0 };
+    nextStep();
+  }
+  function stopSeq(why) { if (seq) { seq = null; status(why || "자동 진행 멈춤"); } }
+  function nextStep() {
+    if (!seq) return;
+    seq.i++; seq.at = Date.now();
+    const step = seq.steps[seq.i];
+    if (step === "hold") {
+      status((seq.kind === "final" ? "경기 끝" : "휴식") + " · 5초 뒤 이번 라운드 리플레이");
+    } else if (step === "replay") {
+      rpSend("play_round");
+      status("휴식 · 이번 라운드 리플레이 재생 중");
+    } else if (step === "red" || step === "blue") {
+      st.show.red = step === "red"; st.show.blue = step === "blue";
+      status((seq.kind === "intro" ? "선수 소개 · " : "휴식 · ") + (step === "red" ? "홍" : "청") + " 카드");
+    } else {
+      st.show.red = st.show.blue = false;
+      status(seq.kind === "final" ? "경기 끝 · 판정 대기" : seq.kind === "intro" ? "선수 소개 끝" : "휴식 · 다음 라운드 대기");
+      seq = null;
+    }
+    send();
+  }
+  function seqTick() {
+    if (!seq) return;
+    const step = seq.steps[seq.i], el = Date.now() - seq.at, t = st.timer;
+    const restLeft = t.phase === "rest" && t.running ? remainOf(t) : Infinity;
+    if (step === "hold") {
+      if (el >= REPLAY_DELAY_MS) nextStep();
+    } else if (step === "replay") {
+      // 시작하고 2.5초 뒤부터 재생이 끝나면 다음. 카드 보여 줄 시간이 모자라면 리플레이를 끊는다
+      // 카드를 내는 설정이면 카드 두 장 볼 시간을 남기고, 아니면 휴식이 5초 남을 때까지 리플레이를 둔다
+      const need = seq.steps.includes("red") ? 2 * cardMs() + 5000 : 5000;
+      if (el > 2500 && !replayPlaying) nextStep();
+      else if (restLeft < need && seq.kind === "rest" && el > 2500) { ws.req("TriggerHotkeyByName", { hotkeyName: "kkontu_replay.stop" }); nextStep(); }
+      else if (el > 90000) nextStep();
+    } else if (step === "red" || step === "blue") {
+      if (el >= cardMs() || restLeft < 5000) nextStep();
+    }
+  }
+
+  function roundStart() {
+    const t = st.timer, m = cur();
+    if (t.running && t.phase === "fight") { status("이미 라운드 진행 중"); return; }
+    stopSeq();
+    if (replayPlaying) ws.req("TriggerHotkeyByName", { hotkeyName: "kkontu_replay.stop" });
+    if (t.phase === "rest") { t.phase = "fight"; t.round = Math.min(m.rounds, t.round + 1); setClock(t, roundMs(), false); }
+    if (remainOf(t) <= 0) {
+      if (t.round >= m.rounds) { status("마지막 라운드가 끝났습니다 — 다음 경기로"); return; }
+      t.round++; setClock(t, roundMs(), false);
+    }
+    t.end = Date.now() + t.remain; t.running = true;
+    Object.assign(st.show, { timer: true, pair: false, red: false, blue: false, wait: false, replay: false });
+    rpSend("mark", `${st.matchNo},${t.round}`);
+    status(`${t.round}라운드 진행 중`);
+    send();
+  }
+  function startRest() {
+    const t = st.timer;
+    t.phase = "rest"; setClock(t, restMs(), true);
+    st.show.timer = true;
+    if (autoOn) startSeq("rest"); else status("휴식");
+    send();
+  }
+
+  // 끝났을 때: 라운드 → 휴식(자동 진행), 마지막 라운드 → 리플레이 후 판정 대기, 휴식 → 다음 라운드 대기
+  setInterval(() => {
+    const t = st.timer;
+    if (t.running && remainOf(t) <= 0) {
+      if (t.phase === "fight") {
+        if ($("#autoRest").checked && t.round < cur().rounds) startRest();
+        else { t.running = false; t.remain = 0; if (autoOn) startSeq("final"); else status("경기 끝"); }
+      } else if ($("#autoNext").checked) {
+        // 휴식이 끝나면 다음 라운드를 바로 센다 (roundStart 가 라운드를 올리고 타이머·리플레이 표시를 맞춘다)
+        st.show.red = st.show.blue = false;
+        roundStart();
+      } else {
+        t.phase = "fight"; t.round = Math.min(cur().rounds, t.round + 1); setClock(t, roundMs(), false);
+        stopSeq(); st.show.red = st.show.blue = false;
+        status(`${t.round}라운드 대기 — 종 치면 라운드 시작`);
+      }
+      send();
+    }
+    const w = st.wait;
+    if (w.running && remainOf(w) <= 0) { w.running = false; w.remain = 0; send(); }
+    seqTick();
+    paint();
+  }, 200);
+
+  // ───────── 명령 (단추·숫자패드·Companion 공통) ─────────
+  const toggle = k => { stopSeq(); st.show[k] = !st.show[k]; if (k === "red" && st.show.red) st.show.blue = false; if (k === "blue" && st.show.blue) st.show.red = false;
+    if ((k === "red" || k === "blue" || k === "timer") && st.show[k]) st.show.pair = false; send(); };
+  const card = side => { stopSeq(); st.show.pair = false; st.show.red = side === "red"; st.show.blue = side === "blue"; send(); };
+  // 양선수 소개: 켜면 카드·타이머를 끈다 (배경 영상은 OBS 「양선수 소개」 장면의 미디어 소스)
+  const pair = on => { stopSeq(); st.show.pair = on; if (on) { Object.assign(st.show, { red: false, blue: false, timer: false }); rpSend("match", st.matchNo); } send(); status(on ? "양선수 소개" : "양선수 소개 끔"); };
+  const COMMANDS = {
+    card_red: () => card("red"), card_blue: () => card("blue"), cards_off: () => card(null),
+    pair: () => pair(true), pair_off: () => pair(false), pair_toggle: () => pair(!st.show.pair),
+    cast: () => toggle("cast"), ad: () => toggle("ad"), rest_frame: () => waitScreen(!st.show.rest),
+    timer_go: () => { timerNewFight(); roundStart(); },
+    match: (s) => { const n = parseInt(s.kk_arg, 10); if (n) { stopSeq(); setMatch(n); } },
+    ui_status: (s) => {
+      $("#uiMatch").textContent = `${s.kk_match}경기 · ${s.kk_arg}`;
+      $$("#uiSteps button").forEach(b => b.classList.toggle("cur", b.dataset.step === s.kk_step));
+      paintOrder(s);
+      if (s.kk_match && s.kk_match !== st.matchNo && s.kk_match <= ev.matches.length) { st.matchNo = s.kk_match; paintMatches(); paintEditor(); paint(); }
+    },
+    round_start: roundStart,
+    timer_toggle: () => { timerToggle(); status(st.timer.running ? "타이머 재개" : "타이머 멈춤"); },
+    rest: startRest,
+    bug: () => toggle("bug"), red: () => toggle("red"), blue: () => toggle("blue"),
+    // 타이머 층은 시계가 돌 때만 보이므로, 꺼져 있고 시계가 멈춰 있으면 켜면서 라운드를 시작한다
+    timer_show: () => { if (!st.show.timer && !st.timer.running && st.timer.phase === "fight" && remainOf(st.timer) > 0) roundStart(); else toggle("timer"); }, wait: () => toggle("wait"), replay_badge: () => toggle("replay"),
+    intro: () => { st.show.timer = false; startSeq("intro"); },
+    all_off: () => { stopSeq("경기 그래픽 모두 끔"); for (const k of ["bug", "pair", "red", "blue", "timer", "replay"]) st.show[k] = false; send(); },
+    next_match: () => { stopSeq(); setMatch(st.matchNo + 1); Object.assign(st.show, { bug: false, pair: false, red: false, blue: false, timer: false }); send(); status(`${st.matchNo}경기 준비`); },
+    prev_match: () => { stopSeq(); setMatch(st.matchNo - 1); send(); },
+    auto_toggle: () => { autoOn = !autoOn; savePanel(); paintAuto(); status(autoOn ? "휴식 자동 진행 켬" : "휴식 자동 진행 끔"); },
+  };
+  function command(name, s) {
+    const fn = COMMANDS[name];
+    if (!fn) return;
+    fn(s || {});
+    const b = $("#autoSt"); b.style.opacity = .4; setTimeout(() => b.style.opacity = 1, 120);
+  }
+  window.kkontuCommand = command;
+  $$("[data-ui]").forEach(b => b.onclick = () => {
+    if (ws.ok) ws.req("TriggerHotkeyByName", { hotkeyName: "kkontu." + b.dataset.ui });
+    else localUi(b.dataset.ui);
+  });
+
+  // ───────── UI 순서 (웹소켓이 꺼져 있을 때: 패널이 직접 진행) ─────────
+  // 웹소켓이 켜져 있으면 kkontu_keys.lua 가 진행하고(키보드 F1~F4 와 같은 길) 그 상태를 받아 그린다.
+  const STEPS = ["profile", "red", "blue", "timer", "done"];
+  const STEP_NAME = { profile: "양선수 소개", red: "홍 프로필", blue: "청 프로필", timer: "타이머", done: "경기 끝" };
+  const SCENES = { profile: "2. 양선수 소개", main: "2. 기본화면" };
+  const ui = Object.assign({ step: "", played: [] }, LS.get("kkontu-ui", {}));
+  const saveUi = () => LS.set("kkontu-ui", ui);
+  const isPlayed = n => ui.played.includes(n);
+  // 장면 전환: 독에서 OBS 를 직접 부를 수 있으면 바꾸고, 안 되면 직접 바꾸라고 알려 준다
+  function goScene(name, label) {
+    const o = window.obsstudio;
+    const hint = () => status(`${label} · 장면은 직접 「${name}」로`);
+    if (!o || !o.setCurrentScene || !o.getCurrentScene) { hint(); return; }
+    try { o.setCurrentScene(name); } catch (e) { hint(); return; }
+    setTimeout(() => {
+      let got = false;
+      try { o.getCurrentScene(sc => { got = true; if (!sc || sc.name !== name) hint(); }); } catch (e) {}
+      setTimeout(() => { if (!got) hint(); }, 600);
+    }, 500);
+  }
+  function applyStep(step) {
+    ui.step = step;
+    const label = `${st.matchNo}경기 · ${STEP_NAME[step]}`;
+    if (step === "profile") command("pair");
+    else if (step === "red") command("card_red");
+    else if (step === "blue") command("card_blue");
+    else if (step === "timer") { if (!isPlayed(st.matchNo)) ui.played.push(st.matchNo); command("timer_go"); }
+    else command("all_off");
+    saveUi(); status(label);
+    if (step !== "done") goScene(step === "profile" ? SCENES.profile : SCENES.main, label);
+    paintUi(true);
+  }
+  function gotoMatch(n) {
+    stopSeq(); setMatch(n);
+    Object.assign(st.show, { bug: false, pair: false, red: false, blue: false, timer: false });
+    ui.step = ""; saveUi(); send(); status(`${st.matchNo}경기 준비`); paintUi(true);
+  }
+  const unplayed = () => ev.matches.map((m, i) => i + 1).filter(n => !isPlayed(n));
+  function localUi(cmd) {
+    const i = STEPS.indexOf(ui.step);
+    if (cmd === "ui_next") {
+      if (i < STEPS.length - 1) applyStep(STEPS[i + 1]);
+      else { const n = unplayed()[0]; if (n) gotoMatch(n); else status("남은 경기가 없습니다"); }
+    } else if (cmd === "ui_prev") {
+      if (i > 0) applyStep(STEPS[i - 1]);
+      else if (i === 0) { ui.step = ""; saveUi(); command("pair_off"); status(`${st.matchNo}경기 준비`); paintUi(true); }
+    } else if (cmd === "match_pick") {
+      const list = unplayed().filter(n => n !== st.matchNo);
+      if (!list.length) { status("바꿀 경기가 없습니다"); return; }
+      gotoMatch(list.find(n => n > st.matchNo) || list[0]);
+    } else if (cmd === "ui_off") applyStep("done");
+    else if (cmd === "ui_profile") applyStep("profile");
+    else if (cmd.startsWith("ui_") && STEP_NAME[cmd.slice(3)]) applyStep(cmd.slice(3));
+  }
+  function localLua(cmd, arg) {
+    const n = parseInt(arg, 10);
+    if (cmd === "goto" && n) gotoMatch(n);
+    else if (cmd === "unplayed") { ui.played = ui.played.filter(k => k !== (n || st.matchNo)); saveUi(); paintUi(true); }
+    else if (cmd === "reset_played") { ui.played = []; saveUi(); paintUi(true); }
+  }
+  let uiSig = "";
+  function paintUi(force) {
+    if (ws.ok) { uiSig = ""; return; }
+    const sig = [st.matchNo, ui.step, ui.played.join(","), ev.matches.map(k => k.red.name + "/" + k.blue.name).join("|")].join("#");
+    if (!force && sig === uiSig) return;
+    uiSig = sig;
+    $("#uiMatch").textContent = `${st.matchNo}경기 · ${STEP_NAME[ui.step] || "준비"}`;
+    $$("#uiSteps button").forEach(b => b.classList.toggle("cur", b.dataset.step === ui.step));
+    $("#orderGrid").innerHTML = ev.matches.map((k, i) => {
+      const n = i + 1, done = isPlayed(n);
+      return `<button class="${n === st.matchNo ? "cur" : done ? "done" : ""}" data-goto="${n}"><b>${done ? "✓ " : ""}${n}경기</b><span>${k.red.name || "?"} vs ${k.blue.name || "?"}</span></button>`;
+    }).join("");
+    $$("#orderGrid [data-goto]").forEach(b => b.onclick = () => toLua("goto", b.dataset.goto));
+  }
+  // 경기 순서 칸: 스크립트가 알려 준 경기 목록(kk_avail)·끝난 경기(kk_played)·지금 경기
+  let lastOrder = null;
+  function paintOrder(s) {
+    lastOrder = s;
+    const avail = (s.kk_avail || "").split(",").filter(Boolean).map(Number);
+    const done = new Set((s.kk_played || "").split(",").filter(Boolean).map(Number));
+    if (!avail.length) return;
+    $("#orderGrid").innerHTML = avail.map(n => {
+      const m = ev.matches[n - 1];
+      const who = m ? `${m.red.name || "?"} vs ${m.blue.name || "?"}` : "";
+      const cls = n === s.kk_match ? "cur" : done.has(n) ? "done" : "";
+      return `<button class="${cls}" data-goto="${n}"><b>${done.has(n) ? "✓ " : ""}${n}경기</b><span>${who}</span></button>`;
+    }).join("");
+    $$("#orderGrid [data-goto]").forEach(b => b.onclick = () => toLua("goto", b.dataset.goto));
+  }
+  function toLua(cmd, arg) {
+    if (!ws.ok) { localLua(cmd, arg); return; }
+    ws.req("SetInputSettings", { inputName: "kkontu_명령", overlay: true,
+      inputSettings: { to_lua_cmd: cmd, to_lua_arg: String(arg ?? ""), to_lua_n: Date.now() } });
+  }
+  $("#orderUndo").onclick = () => toLua("unplayed", ws.ok && lastOrder ? lastOrder.kk_match : st.matchNo);
+  $("#orderReset").onclick = () => { if (confirm("끝난 경기 ✓ 표시를 모두 지울까요?")) toLua("reset_played"); };
+  function paintAuto() { $("#autoOn").classList.toggle("on", autoOn); }
+  $("#autoOn").onclick = () => command("auto_toggle");
+  $("#roundStart").onclick = () => command("round_start");
+  paintAuto();
+
+  // ───────── 해설진·광고·대기화면·타이머 옵션 ─────────
+  const adToText = () => ev.sponsors.map(a => a.img ? a.img : a.sub ? `${a.text} | ${a.sub}` : a.text).join("\n");
+  const textToAd = txt => txt.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    if (/\.(png|jpe?g|webp|svg)$/i.test(l)) return { img: l };
+    const i = l.indexOf("|");
+    return i < 0 ? { text: l, sub: "" } : { text: l.slice(0, i).trim(), sub: l.slice(i + 1).trim() };
+  });
+  function paintExtra() {
+    $("#cast0").value = (ev.casters[0] || {}).name || ""; $("#cast1").value = (ev.casters[1] || {}).name || "";
+    $("#adList").value = adToText(); $("#adSec").value = ev.opt.adSec; $("#adSide").value = ev.opt.adSide;
+    $("#optFull").checked = !!ev.opt.timerFull; $("#optRest").checked = !!ev.opt.timerRest;
+    $("#evName2").value = ev.name || "";
+  }
+  [0, 1].forEach(i => $("#cast" + i).oninput = e => {
+    ev.casters[i] = { role: i ? "해설위원" : "캐스터", name: e.target.value.trim() }; saveEv(); send(); });
+  $("#adList").oninput = e => { ev.sponsors = textToAd(e.target.value); saveEv(); send(); };
+  $("#adSec").onchange = e => { ev.opt.adSec = Math.max(3, +e.target.value || 8); saveEv(); send(); };
+  $("#adSide").onchange = e => { ev.opt.adSide = e.target.value; saveEv(); send(); };
+  $("#optFull").onchange = e => { ev.opt.timerFull = e.target.checked; saveEv(); send(); };
+  $("#optRest").onchange = e => { ev.opt.timerRest = e.target.checked; saveEv(); send(); };
+  $("#evName2").oninput = e => { ev.name = e.target.value; $("#evName").value = ev.name; saveEv(); send(); };
+
+  // ───────── 대기 ─────────
+  const wSet = saved.waitSet || 600;
+  $("#wMin").value = Math.floor(wSet / 60); $("#wSec").value = wSet % 60;
+  // 대기화면: 틀 + 카운트다운 + BGM 을 한 번에. 켜면 적어 둔 시간부터(이미 세고 있으면 이어서) 세고, 끄면 시계를 멈춰 처음 시간으로 돌린다
+  function waitScreen(on) {
+    stopSeq();
+    st.show.rest = on; st.show.wait = on;
+    const w = st.wait;
+    if (on) {
+      if (!w.running) { const ms = remainOf(w) > 0 ? remainOf(w) : waitSetSec() * 1000; if (ms > 0) setClock(w, ms, true); }
+      status("대기화면");
+    } else {
+      setClock(w, waitSetSec() * 1000, false);
+      status("대기화면 끔");
+    }
+    send();
+  }
+  const waitSetSec = () => {
+    const sec = Math.max(0, Math.floor(+$("#wMin").value || 0)) * 60 + Math.max(0, Math.floor(+$("#wSec").value || 0));
+    const p = LS.get("kkontu-panel", {}); p.waitSet = sec; LS.set("kkontu-panel", p);
+    return sec;
+  };
+  // 멈춰 있을 때 숫자를 고치면 시계도 바로 그 시간으로
+  ["wMin", "wSec"].forEach(id => $("#" + id).oninput = () => { const sec = waitSetSec(); if (!st.wait.running) { setClock(st.wait, sec * 1000, false); send(); } });
+  $("#wStart").onclick = () => { const sec = waitSetSec(); if (!sec) return; setClock(st.wait, sec * 1000, true); st.show.wait = true; st.show.rest = true; send(); };
+  $("#bgmOn").checked = ev.opt.bgm !== false; $("#bgmVol").value = Math.round((ev.opt.bgmVol == null ? 0.35 : ev.opt.bgmVol) * 100);
+  $("#bgmOn").onchange = e => { ev.opt.bgm = e.target.checked; saveEv(); send(); };
+  $("#bgmVol").oninput = e => { ev.opt.bgmVol = Math.max(0, Math.min(100, +e.target.value || 0)) / 100; saveEv(); send(); };
+  $("#wStop").onclick = () => {
+    const w = st.wait;
+    if (w.running) { w.remain = remainOf(w); w.running = false; }
+    else if (w.remain > 0) { w.end = Date.now() + w.remain; w.running = true; }
+    send();
+  };
+  $("#wReset").onclick = () => { setClock(st.wait, waitSetSec() * 1000, false); send(); };
+  $("#wLabel").value = st.wait.label;
+  $("#wLabel").oninput = e => { st.wait.label = e.target.value; send(); };
+
+  // ───────── 경기 데이터 편집 ─────────
+  $("#evName").oninput = e => { ev.name = e.target.value; $("#evName2").value = ev.name; saveEv(); send(); };
+  $$("#editBox input[data-k]").forEach(inp => inp.oninput = () => {
+    const m = cur(), s = inp.dataset.s, k = inp.dataset.k;
+    let v = inp.value;
+    if (["age", "height", "rounds"].includes(k)) v = v === "" ? "" : +v;
+    if (k === "country") v = v.toUpperCase();
+    if (s) m[s][k] = v; else m[k] = v;
+    saveEv(); paintMatches(); send();
+  });
+  $("#mAdd").onclick = () => { ev.matches.splice(st.matchNo, 0, { weight: "", bout: "", rounds: 4, title: "", red: blankFighter(), blue: blankFighter() }); saveEv(); setMatch(st.matchNo + 1); $("#editBox").open = true; };
+  $("#mDel").onclick = () => { if (ev.matches.length < 2 || !confirm(st.matchNo + "경기를 지울까요?")) return; ev.matches.splice(st.matchNo - 1, 1); saveEv(); setMatch(st.matchNo); };
+  const move = d => { const i = st.matchNo - 1, j = i + d; if (j < 0 || j >= ev.matches.length) return; [ev.matches[i], ev.matches[j]] = [ev.matches[j], ev.matches[i]]; saveEv(); setMatch(j + 1); };
+  $("#mUp").onclick = () => move(-1);
+  $("#mDown").onclick = () => move(1);
+  $("#exJs").onclick = () => {
+    const body = "// 꼰투 운영 패널에서 내보냄 " + new Date().toLocaleString("ko-KR") + "\nwindow.KKONTU_EVENT = " + JSON.stringify(ev, null, 2) + ";\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([body], { type: "text/javascript" }));
+    a.download = "대회.js"; a.click();
+  };
+  $("#imJs").onclick = () => $("#imFile").click();
+  $("#imFile").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const txt = await f.text();
+    try {
+      const json = txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1);
+      const d = JSON.parse(json);
+      if (!d.matches || !d.matches.length) throw new Error("matches 없음");
+      ev = d; normEv(); saveEv(); paintExtra(); setMatch(1);
+    } catch (err) { alert("불러오지 못했습니다: " + err.message); }
+  };
+  $("#rsJs").onclick = () => { if (!confirm("패널에서 고친 내용을 버리고 data/대회.js 로 되돌릴까요?")) return; ev = clone(window.KKONTU_EVENT); normEv(); saveEv(); paintExtra(); setMatch(1); };
+
+  // ───────── OBS 웹소켓 ─────────
+  const ws = (() => {
+    let sock = null, ok = false, n = 0, wantOpen = false, timer = null;
+    const pend = {};
+    const status = (txt, cls) => { $("#wsSt").textContent = txt; $("#wsSt").className = "st " + (cls || ""); };
+    async function sha256b64(str) {
+      const data = new TextEncoder().encode(str);
+      let buf;
+      if (window.crypto && crypto.subtle) buf = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+      else buf = sha256(data);
+      let bin = ""; buf.forEach(b => bin += String.fromCharCode(b)); return btoa(bin);
+    }
+    function connect() {
+      wantOpen = true; clearTimeout(timer);
+      const url = $("#wsUrl").value.trim(), pw = $("#wsPw").value;
+      LS.set("kkontu-ws", { url, pw, src: $("#rpSrc").value, open: true });
+      try { sock = new WebSocket(url); } catch (e) { status("주소 오류", "bad"); return; }
+      status("연결 중…");
+      sock.onmessage = async e => {
+        const m = JSON.parse(e.data);
+        if (m.op === 0) {
+          const d = { rpcVersion: 1, eventSubscriptions: 1 | 8 };  // General(CustomEvent) + Inputs(InputSettingsChanged)
+          if (m.d.authentication) {
+            const a = m.d.authentication;
+            d.authentication = await sha256b64((await sha256b64(pw + a.salt)) + a.challenge);
+          }
+          sock.send(JSON.stringify({ op: 1, d }));
+        } else if (m.op === 2) { ok = true; status("웹소켓 연결", "ok"); send(); setTimeout(() => toLua("status"), 300); setTimeout(() => rpSend("list"), 900); }
+        else if (m.op === 7) { const cb = pend[m.d.requestId]; if (cb) { delete pend[m.d.requestId]; cb(m.d); } }
+        else if (m.op === 5) onEvent(m.d.eventType, m.d.eventData || {});
+      };
+      sock.onclose = e => {
+        ok = false;
+        status(e.code === 4009 ? "비밀번호 틀림" : "웹소켓 끊김", "bad");
+        if (wantOpen && e.code !== 4009) timer = setTimeout(connect, 3000);
+      };
+      sock.onerror = () => {};
+    }
+    function close() { wantOpen = false; clearTimeout(timer); if (sock) sock.close(); const s = LS.get("kkontu-ws", {}); s.open = false; LS.set("kkontu-ws", s); status("웹소켓 꺼짐"); }
+    function req(type, data) {
+      return new Promise(res => {
+        if (!ok) return res(null);
+        const id = "r" + (++n);
+        pend[id] = res;
+        sock.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } }));
+        setTimeout(() => { if (pend[id]) { delete pend[id]; res(null); } }, 3000);
+      });
+    }
+    function emit(s) { if (ok) req("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "kkontu", event_data: s } }); }
+    return { connect, close, req, emit, get ok() { return ok; } };
+  })();
+  // 숫자패드(kkontu_keys.lua) → 「kkontu_명령」 소스 설정 변경 / Companion → BroadcastCustomEvent {kkontu: "명령"}
+  let lastCmdN = null;
+  function onEvent(type, d) {
+    if (type === "InputSettingsChanged" && d.inputName === "kkontu_명령") {
+      const s = d.inputSettings || {};
+      if (s.kk_cmd && s.kk_n !== lastCmdN) { lastCmdN = s.kk_n; command(s.kk_cmd, s); }
+      rpState(s);
+    } else if (type === "CustomEvent" && d.kkontu) command(d.kkontu);
+  }
+  const wsSaved = LS.get("kkontu-ws", null);
+  if (wsSaved) { $("#wsUrl").value = wsSaved.url || $("#wsUrl").value; $("#wsPw").value = wsSaved.pw || ""; $("#rpSrc").value = wsSaved.src || "하이라이트"; }
+  $("#wsGo").onclick = () => ws.connect();
+  $("#wsOff").onclick = () => ws.close();
+  if (wsSaved && wsSaved.open) ws.connect();
+
+  // ───────── 리플레이: kkontu_replay.lua 와 「kkontu_명령」 설정으로 주고받기 ─────────
+  // 패널 → 스크립트: rp_cmd / rp_arg / rp_n,  스크립트 → 패널: rp_state(JSON) / rp_out_n
+  let rp = null, rpQueue = [], rpBusy = false, lastRpOut = null;
+  function rpSend(cmd, arg) {
+    if (!ws.ok) return false;
+    rpQueue.push([cmd, String(arg ?? "")]);
+    if (!rpBusy) rpPump();
+    return true;
+  }
+  function rpPump() {
+    const it = rpQueue.shift();
+    if (!it) { rpBusy = false; return; }
+    rpBusy = true;
+    ws.req("SetInputSettings", { inputName: "kkontu_명령", overlay: true, inputSettings: { rp_cmd: it[0], rp_arg: it[1], rp_n: Date.now() } });
+    setTimeout(rpPump, 450);   // 스크립트가 0.3초마다 읽으므로 사이를 둔다
+  }
+  function rpState(s) {
+    if (!s.rp_state || s.rp_out_n === lastRpOut) return;
+    lastRpOut = s.rp_out_n;
+    try { rp = JSON.parse(s.rp_state); } catch (e) { return; }
+    paintRp();
+  }
+  // 저장 목록: 「현재 라운드」 = 마지막 라운드 시작 뒤 저장분(라운드를 새로 시작하면 비워짐),
+  //           「현재 경기」 = 이 경기 저장분(다음 경기의 양선수 소개가 나오면 비워짐)
+  let rpSig = "", rpTab = LS.get("kkontu-rptab", "round");
+  $$("#rpTabs button").forEach(b => b.onclick = () => { rpTab = b.dataset.tab; LS.set("kkontu-rptab", rpTab); paintRp(true); });
+  function paintRp(force) {
+    $$("#rpTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === rpTab));
+    if (!rp) return;
+    const inMatch = rp.files.filter(f => f.m === rp.m), inRound = rp.files.filter(f => f.q === rp.seq);
+    const sig = JSON.stringify([rpTab, rp.m, rp.r, rp.seq, rp.playing, rp.cams, inMatch, rp.sec]);
+    if (!force && sig === rpSig) return;
+    rpSig = sig;
+    const escH = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    $("#rpSec").textContent = `체크한 카메라만 저장 · ${rp.sec}초`;
+    $("#rpCams").innerHTML = rp.cams.length ? rp.cams.map(c =>
+      `<label class="c"><input type="checkbox" data-cam="${escH(c.name)}"${c.on ? " checked" : ""}>${escH(c.name)}</label>`).join("")
+      : `<span class="hint">Source Record 필터가 걸린 카메라 소스가 없습니다</span>`;
+    $$("#rpCams input").forEach(c => c.onchange = () =>
+      rpSend("cams", $$("#rpCams input").filter(x => x.checked).map(x => x.dataset.cam).join("\n")));
+    const row = f => `<label class="c${rp.playing === f.name ? " play" : ""}"><input type="checkbox" data-file="${escH(f.name)}"${f.on ? " checked" : ""}>${rpTab === "match" ? f.r + "R · " : ""}${escH(f.t)}${f.cam ? " · " + escH(f.cam) : ""}${rp.playing === f.name ? " ▶" : ""}</label>`;
+    const list = rpTab === "round" ? inRound : inMatch;
+    $("#rpList").innerHTML = list.length ? list.map(row).join("")
+      : `<span class="none">${rpTab === "round" ? `${rp.m}경기 ${rp.r}라운드에 저장한 리플레이가 아직 없습니다` : `${rp.m}경기에 저장한 리플레이가 아직 없습니다`}</span>`;
+    $$("#rpList input").forEach(c => c.onchange = () => rpSend("toggle", (c.checked ? "1" : "0") + "|" + c.dataset.file));
+    const nR = inRound.filter(f => f.on).length, nM = inMatch.filter(f => f.on).length;
+    $("#rpNR").textContent = `(${nR})`; $("#rpNM").textContent = `(${nM})`;
+    $("#rpSum").textContent = `${rp.m}경기 ${rp.r}R · 라운드 ${nR} · 경기 ${nM}`;
+  }
+  $$("[data-rpx]").forEach(b => b.onclick = () => {
+    if (!ws.ok) { $("#wsBox").open = true; alert("리플레이 단추는 OBS 웹소켓 연결이 필요합니다."); return; }
+    stopSeq();
+    if (b.dataset.rpx === "round") rpSend("play_round");
+    else if (b.dataset.rpx === "today") rpSend("play_today");
+    else rpSend("play_match", rp ? rp.m : st.matchNo);
+  });
+
+  // 리플레이 단추 → kkontu_replay.lua 단축키
+  $$("[data-rp]").forEach(b => b.onclick = async () => {
+    if (!ws.ok) { $("#wsBox").open = true; alert("리플레이 단추는 OBS 웹소켓 연결이 필요합니다."); return; }
+    const k = b.dataset.rp;
+    if (k === "stop" && seq && seq.steps[seq.i] === "hold") stopSeq("리플레이 끔");   // 5초 기다리는 중이면 자동 리플레이를 취소
+    await ws.req("TriggerHotkeyByName", { hotkeyName: "kkontu_replay." + k });
+  });
+  // 리플레이 소스가 재생을 시작하면 REPLAY 를 켜고, 끝나면 끈다 (그 사이 손으로 바꾼 것은 그대로 둠)
+  let lastPlaying = null;
+  setInterval(async () => {
+    if (!ws.ok) return;
+    const r = await ws.req("GetMediaInputStatus", { inputName: $("#rpSrc").value });
+    if (!r || !r.requestStatus.result) return;
+    const playing = r.responseData.mediaState === "OBS_MEDIA_STATE_PLAYING";
+    replayPlaying = playing;
+    if (!$("#autoBadge").checked || playing === lastPlaying) return;
+    lastPlaying = playing;
+    const s = await ws.req("GetInputSettings", { inputName: $("#rpSrc").value });
+    if (s && s.requestStatus.result) st.replay.speed = s.responseData.inputSettings.speed_percent || 100;
+    if (playing !== !!st.show.replay) { st.show.replay = playing; send(); }
+  }, 500);
+
+  // 웹 암호 API 가 없는 환경용 SHA-256
+  function sha256(bytes) {
+    const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+    const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    const l = bytes.length, nb = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(nb);
+    m.set(bytes); m[l] = 0x80; const dv = new DataView(m.buffer); dv.setUint32(nb - 4, l * 8); dv.setUint32(nb - 8, Math.floor(l / 0x20000000));
+    const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < nb; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const s0 = r(w[i-15],7) ^ r(w[i-15],18) ^ (w[i-15] >>> 3), s1 = r(w[i-2],17) ^ r(w[i-2],19) ^ (w[i-2] >>> 10); w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0; }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
+        const t2 = ((r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0]+=a; H[1]+=b; H[2]+=c; H[3]+=d; H[4]+=e; H[5]+=f; H[6]+=g; H[7]+=h;
+    }
+    const out = new Uint8Array(32); H.forEach((v, i) => new DataView(out.buffer).setUint32(i * 4, v)); return out;
+  }
+
+  const openSet = new Set(LS.get("kkontu-open", []));
+  $$("details.box").forEach(d => {
+    d.open = openSet.has(d.id);
+    d.addEventListener("toggle", () => { d.open ? openSet.add(d.id) : openSet.delete(d.id); LS.set("kkontu-open", [...openSet]); });
+  });
+
+  timerNewFight();
+  paintMatches(); paintEditor(); paintExtra(); send();
+})();
+</script>
+</body>
+</html>
