@@ -46,6 +46,7 @@ local COMMANDS = {
     { "rest_frame",   "스트림덱: 대기화면 (틀+시계+BGM) 켜기·끄기",     "CSA+8" },
     { "next_match",   "스트림덱: 다음 경기 (번호 +1)",                 "CSA+W" },
     { "prev_match",   "스트림덱: 이전 경기 (번호 -1)",                 "CSA+E" },
+    { "clear_all",    "스트림덱: 화면 UI 모두 내리기",                 "CSA+R" },
 }
 local LOCAL = { ui_next = true, ui_prev = true, ui_profile = true, ui_red = true, ui_blue = true,
                 ui_timer = true, ui_off = true, match_prev = true, match_next = true, match_pick = true }
