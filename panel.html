@@ -882,7 +882,13 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
         setTimeout(() => { if (pend[id]) { delete pend[id]; res(null); } }, 3000);
       });
     }
-    function emit(s) { if (ok) req("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "kkontu", event_data: s } }); }
+    function emit(s) {
+      if (!ok) return;
+      req("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "kkontu", event_data: s } });
+      // 스트림덱(울란지 D200) 플러그인이 받아 키에 경기 번호·켜짐 상태를 그린다
+      const m = s.match || {};
+      req("BroadcastCustomEvent", { eventData: { kkontu_state: { matchNo: s.matchNo, total: s.total, red: (m.red || {}).name || "", blue: (m.blue || {}).name || "", show: s.show, timer: s.timer } } });
+    }
     return { connect, close, req, emit, get ok() { return ok; } };
   })();
   // 숫자패드(kkontu_keys.lua) → 「kkontu_명령」 소스 설정 변경 / Companion → BroadcastCustomEvent {kkontu: "명령"}
