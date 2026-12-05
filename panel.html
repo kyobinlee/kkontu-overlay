@@ -623,8 +623,8 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
     timer_show: () => { if (!st.show.timer && !st.timer.running && st.timer.phase === "fight" && remainOf(st.timer) > 0) roundStart(); else toggle("timer"); }, wait: () => toggle("wait"), replay_badge: () => toggle("replay"),
     intro: () => { st.show.timer = false; startSeq("intro"); },
     all_off: () => { stopSeq("경기 그래픽 모두 끔"); for (const k of ["bug", "pair", "red", "blue", "timer", "replay"]) st.show[k] = false; send(); },
-    // 스트림덱 넓은 창: 화면에 떠 있는 UI 를 전부 내린다 (해설진·광고·대기화면까지)
-    clear_all: () => { stopSeq("화면 UI 모두 내림"); if (st.show.rest || st.show.wait) waitScreen(false); for (const k of Object.keys(st.show)) st.show[k] = false; send(); status("화면 UI 모두 내림"); },
+    // 스트림덱 「모두 내리기」: 화면에 떠 있는 UI 를 전부 내리고(해설진·광고·대기화면까지) 타이머를 1R 처음으로 되돌려 멈춘다
+    clear_all: () => { stopSeq("화면 UI 모두 내림"); if (st.show.rest || st.show.wait) waitScreen(false); for (const k of Object.keys(st.show)) st.show[k] = false; timerNewFight(); send(); status("화면 UI 모두 내림 · 타이머 초기화"); },
     next_match: () => { stopSeq(); setMatch(st.matchNo + 1); Object.assign(st.show, { bug: false, pair: false, red: false, blue: false, timer: false }); send(); status(`${st.matchNo}경기 준비`); },
     prev_match: () => { stopSeq(); setMatch(st.matchNo - 1); send(); },
     auto_toggle: () => { autoOn = !autoOn; savePanel(); paintAuto(); status(autoOn ? "휴식 자동 진행 켬" : "휴식 자동 진행 끔"); },
@@ -889,7 +889,7 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
       req("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "kkontu", event_data: s } });
       // 스트림덱(울란지 D200) 플러그인이 받아 키에 경기 번호·켜짐 상태를 그린다
       const m = s.match || {};
-      req("BroadcastCustomEvent", { eventData: { kkontu_state: { matchNo: s.matchNo, total: s.total, red: (m.red || {}).name || "", blue: (m.blue || {}).name || "", show: s.show, timer: s.timer, wait: s.wait } } });
+      req("BroadcastCustomEvent", { eventData: { kkontu_state: { matchNo: s.matchNo, total: s.total, red: (m.red || {}).name || "", blue: (m.blue || {}).name || "", rounds: m.rounds || 0, show: s.show, timer: s.timer, wait: s.wait } } });
     }
     return { connect, close, req, emit, get ok() { return ok; } };
   })();
