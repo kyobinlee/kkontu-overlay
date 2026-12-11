@@ -574,7 +574,8 @@ local function parse_combo(text)
         local u = p:upper()
         if u == "CTRL" or u == "CONTROL" then mods = mods + obs.INTERACT_CONTROL_KEY
         elseif u == "SHIFT" then mods = mods + obs.INTERACT_SHIFT_KEY
-        elseif u == "ALT" then mods = mods + obs.INTERACT_ALT_KEY
+        elseif u == "ALT" or u == "OPTION" or u == "OPT" then mods = mods + obs.INTERACT_ALT_KEY
+        elseif u == "CMD" or u == "COMMAND" then mods = mods + obs.INTERACT_COMMAND_KEY
         else key = "OBS_KEY_" .. u end
     end
     return mods, key
@@ -984,7 +985,10 @@ function script_properties()
     obs.obs_properties_add_text(props, "prefer_angle", "먼저 보여 줄 앵글 (파일 이름 일부)", obs.OBS_TEXT_DEFAULT)
 
     add_source_list(props, "audio_src", "리플레이에 같이 녹음할 소리 소스 (해설·현장 마이크. 비우면 무음)",
-        { wasapi_input_capture = true, wasapi_output_capture = true, dshow_input = true, ffmpeg_source = true })
+        { wasapi_input_capture = true, wasapi_output_capture = true, dshow_input = true, ffmpeg_source = true,
+          -- 맥: 오디오 입력·출력, 화면 녹화 소리, 캡처 장치(카메라·캡처보드)
+          coreaudio_input_capture = true, coreaudio_output_capture = true, sck_audio_capture = true,
+          av_capture_input = true, ["macos-avcapture"] = true, ["macos-avcapture-fast"] = true })
     add_source_list(props, "reel_source", "하이라이트 묶음 소스 (VLC)", { vlc_source = true })
     obs.obs_properties_add_int(props, "reel_count", "묶음에 넣을 최근 개수 (0=이번 방송 전부)", 0, 200, 1)
     obs.obs_properties_add_text(props, "ext", "읽을 확장자", obs.OBS_TEXT_DEFAULT)
