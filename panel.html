@@ -221,8 +221,10 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
       </div>
       <datalist id="castNames0"><option value="김승원"><option value="김준원"></datalist>
       <datalist id="castNames1"><option value="권중석"><option value="김광선"><option value="김정범"><option value="김지영"><option value="원우민"></datalist>
-      <label class="f">광고 (한 줄에 한 곳 · 「상호 | 전화」 · 그림은 「ads/파일이름.png」)
+      <label class="f">광고 (한 줄에 한 곳 · 「상호 | 전화」 · 그림은 아래 단추로 넣으면 「그림: 파일이름」 줄이 생깁니다)
         <textarea id="adList" rows="6" spellcheck="false"></textarea></label>
+      <div class="g2"><button id="adImgBtn">그림 넣기</button><span class="hint" id="adImgNote">상자(가로 336 · 세로 67)에 비율을 지켜 맞춥니다. 빼려면 그 줄을 지우세요.</span></div>
+      <input id="adImgFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple hidden>
       <div class="fields">
         <label class="f">광고 한 장 (초)<input id="adSec" type="number" min="3" max="120"></label>
         <label class="f">광고 자리<select id="adSide"><option value="left">좌하단</option><option value="right">우하단 (타이머와 겹침)</option></select></label>
@@ -743,9 +745,15 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
   paintAuto();
 
   // ───────── 해설진·광고·대기화면·타이머 옵션 ─────────
-  const adToText = () => ev.sponsors.map(a => a.img ? a.img : a.sub ? `${a.text} | ${a.sub}` : a.text).join("\n");
+  // 그림 광고: 패널에서 고른 그림은 작게 줄여(상자의 3배) 데이터로 들고 다닌다 → 웹사이트에 파일을 올리지 않아도 된다.
+  // 글 칸에는 「그림: 파일이름」 한 줄로 보이고, 그 이름으로 adImgs 에서 그림을 찾는다.
+  const adImgs = {};
+  const rememberImgs = () => ev.sponsors.forEach(a => { if (a.img && a.name) adImgs[a.name] = a.img; });
+  const adToText = () => ev.sponsors.map(a => a.img ? (a.name ? `그림: ${a.name}` : a.img) : a.sub ? `${a.text} | ${a.sub}` : a.text).join("\n");
   const textToAd = txt => txt.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
-    if (/\.(png|jpe?g|webp|svg)$/i.test(l)) return { img: l };
+    const m = /^그림\s*:\s*(.+)$/.exec(l);
+    if (m) return adImgs[m[1].trim()] ? { img: adImgs[m[1].trim()], name: m[1].trim() } : { text: l, sub: "" };
+    if (/\.(png|jpe?g|webp|svg)$/i.test(l) || /^https?:\/\//i.test(l)) return { img: l };
     const i = l.indexOf("|");
     return i < 0 ? { text: l, sub: "" } : { text: l.slice(0, i).trim(), sub: l.slice(i + 1).trim() };
   });
@@ -757,7 +765,42 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
   }
   [0, 1].forEach(i => $("#cast" + i).oninput = e => {
     ev.casters[i] = { role: i ? "해설위원" : "캐스터", name: e.target.value.trim() }; saveEv(); send(); });
-  $("#adList").oninput = e => { ev.sponsors = textToAd(e.target.value); saveEv(); send(); };
+  $("#adList").oninput = e => { rememberImgs(); ev.sponsors = textToAd(e.target.value); saveEv(); send(); };
+  function shrinkImg(file) {
+    return new Promise((ok, bad) => {
+      const r = new FileReader();
+      r.onerror = bad;
+      r.onload = () => {
+        if (file.type === "image/svg+xml") return ok(r.result);          // 벡터는 그대로
+        const im = new Image();
+        im.onerror = bad;
+        im.onload = () => {
+          const k = Math.min(1, 1008 / im.width, 201 / im.height);     // 상자 336×67 의 3배까지만
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          ok(c.toDataURL("image/webp", 0.92));                          // 투명 배경도 유지
+        };
+        im.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+  $("#adImgBtn").onclick = () => $("#adImgFile").click();
+  $("#adImgFile").onchange = async e => {
+    const files = [...e.target.files]; e.target.value = "";
+    if (!files.length) return;
+    rememberImgs();
+    for (const f of files) {
+      try {
+        let name = f.name, n = 2;
+        while (adImgs[name]) name = f.name.replace(/(\.[^.]+)?$/, ` (${n++})$1`);
+        adImgs[name] = await shrinkImg(f);
+        ev.sponsors.push({ img: adImgs[name], name });
+      } catch (err) { $("#adImgNote").textContent = "그림을 읽지 못했습니다: " + f.name; }
+    }
+    $("#adList").value = adToText(); saveEv(); send();
+  };
   $("#adSec").onchange = e => { ev.opt.adSec = Math.max(3, +e.target.value || 8); saveEv(); send(); };
   $("#adSide").onchange = e => { ev.opt.adSide = e.target.value; saveEv(); send(); };
   $("#optFull").onchange = e => { ev.opt.timerFull = e.target.checked; saveEv(); send(); };
