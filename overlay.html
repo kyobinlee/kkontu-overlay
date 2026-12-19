@@ -405,7 +405,7 @@ body.bg { background: repeating-conic-gradient(#3a3f3a 0% 25%, #2c302c 0% 50%) 0
   // 소리는 브라우저 소스의 소리로 나간다 (소스 속성 「OBS를 통해 오디오 조절」을 켜면 오디오 믹서에 따로 잡힌다).
   // 다음에 틀 영상을 미리 읽어 멈춰 두었다가(소리가 바로 나오게) 켜는 순간 재생하고, 끝나면 미리 읽어 둔 다음 것으로
   // 넘겨서 끌 때까지 되풀이한다 (되감기 대신 새로 읽는다 — 로컬 파일은 되감기가 안 될 수 있음).
-  let pairOn = false, pairOffTimer = 0, pairNext = null, pairVol = 0.22;
+  let pairOn = false, pairOffTimer = 0, pairNext = null, pairVol = 0.07;   // 2026-12-19 사용자: 10dB 더 줄임 (0.22 × 0.316)
   function pairMake() {
     const v = document.createElement("video");
     v.src = "media/pair.mp4"; v.preload = "auto"; v.playsInline = true; v.volume = pairVol; v.style.visibility = "hidden";
@@ -439,7 +439,7 @@ body.bg { background: repeating-conic-gradient(#3a3f3a 0% 25%, #2c302c 0% 50%) 0
   function pairVideo(on, opt) {
     const box = $("#pair .bgvid");
     const off = q.get("pairvideo") === "0" || q.get("still") === "1" || opt.pairVideo === false;
-    pairVol = Math.max(0, Math.min(1, opt.pairVol == null ? 0.22 : +opt.pairVol));
+    pairVol = Math.max(0, Math.min(1, opt.pairVol == null ? 0.07 : +opt.pairVol));
     const want = on && !off;
     if (want && !pairOn) { clearTimeout(pairOffTimer); pairOn = true; pairPlay(); }
     else if (want) box.querySelectorAll("video").forEach(v => { if (!v._ramp) v.volume = pairVol; });
