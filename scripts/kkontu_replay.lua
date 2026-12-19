@@ -734,8 +734,8 @@ local function report()
                 jstr(f.name), jstr(f.cam or ""), jstr(f.t and os.date("%H:%M:%S", f.t) or ""), f.m, f.r, f.seq or 0, f.on and "true" or "false"))
         end
     end
-    local json = string.format('{"m":%d,"r":%d,"seq":%d,"sec":%d,"speed":%d,"playing":%s,"cams":[%s],"files":[%s]}',
-        cur_m, cur_r, cur_seq, cfg.save_sec, cfg.speed, now_name and jstr(now_name) or "null", table.concat(parts, ","), table.concat(fl, ","))
+    local json = string.format('{"m":%d,"r":%d,"seq":%d,"sec":%d,"folder":%s,"speed":%d,"media":%s,"playing":%s,"cams":[%s],"files":[%s]}',
+        cur_m, cur_r, cur_seq, cfg.save_sec, jstr(cfg.folder or ""), cfg.speed, jstr(cfg.media or ""), now_name and jstr(now_name) or "null", table.concat(parts, ","), table.concat(fl, ","))
     out_n = out_n + 1
     local st = obs.obs_data_create()
     obs.obs_data_set_string(st, "rp_state", json)
@@ -767,6 +767,13 @@ local function panel_command(cmd, arg)
         for name in arg:gmatch("[^\n]+") do want[name] = true end
         apply_cams(want)
     elseif cmd == "sync" then apply_cams(nil)
+    elseif cmd == "media" then
+        -- 패널 「이 PC의 OBS 소스 고르기」: PC마다 다른 리플레이 미디어 소스 이름 (OBS 를 닫을 때 스크립트 설정에도 저장)
+        if arg ~= "" and arg ~= cfg.media then
+            cfg.media = arg
+            log("리플레이 미디어 소스: %s (패널에서 고름)", arg)
+        end
+        dirty = true
     elseif cmd == "list" then dirty = true
     end
 end
@@ -1120,6 +1127,7 @@ function script_load(s)
 end
 
 function script_save(s)
+    if cfg.media ~= "" then obs.obs_data_set_string(s, "media", cfg.media) end   -- 패널에서 고른 미디어 소스를 기억
     for name, id in pairs(hotkeys) do
         local arr = obs.obs_hotkey_save(id)
         obs.obs_data_set_array(s, name, arr)

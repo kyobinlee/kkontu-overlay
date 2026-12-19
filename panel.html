@@ -253,6 +253,7 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
       </div>
       <div class="rplist" id="rpList"><span class="none">웹소켓에 연결되면 나옵니다</span></div>
       <h3><span>리플레이 카메라</span><span class="kbd" id="rpSec">체크한 카메라만 저장</span></h3>
+      <p class="hint" id="rpFolder"></p>
       <div class="checks" id="rpCams"><span class="hint">웹소켓에 연결되면 나옵니다</span></div>
       <h3><span>한 개씩</span><span class="kbd">방금 저장한 것</span></h3>
       <div class="g3">
@@ -280,10 +281,14 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
       <div class="fields">
         <label class="f">주소<input id="wsUrl" value="ws://127.0.0.1:4455"></label>
         <label class="f">비밀번호<input id="wsPw" type="password"></label>
-        <label class="f">리플레이 소스 이름<input id="rpSrc" value="하이라이트"></label>
       </div>
       <div class="g2"><button class="primary" id="wsGo">연결</button><button id="wsOff">끊기</button></div>
       <p class="hint">OBS 도구 &gt; WebSocket 서버 설정에서 「서버 사용」을 켜고 비밀번호를 여기에 넣으세요. 연결하지 않아도 이 패널의 단추(UI 순서·그래픽·타이머)는 움직입니다. 명령 키보드(Ctrl+Shift+Alt+F1~F8)의 HTML 방식, 리플레이 단추, 자동 장면 전환은 연결해야 됩니다.</p>
+      <h3><span>이 PC의 OBS 소스 고르기</span><button id="srcRe" style="width:auto;min-height:0;padding:3px 10px;font-size:12px">목록 새로고침</button></h3>
+      <p class="hint" id="srcNote">PC마다 OBS 소스 이름이 다르니, 새 PC에서 처음 연결하면 아래 두 가지를 한 번 골라 주세요. 이 PC에 기억됩니다.</p>
+      <label class="f">리플레이를 재생할 미디어 소스 (리플레이 스크립트 설정도 같이 바뀜)<select id="rpSrc"><option value="">웹소켓에 연결되면 나옵니다</option></select></label>
+      <label class="f" style="margin-top:8px">대기화면을 켜면 틀 구멍에 맞출 화면 (대기화면 뒤에 깔리는 카메라·캡처) <span class="kbd" id="fitScene"></span></label>
+      <div class="checks" id="fitSrcs"><span class="hint">웹소켓에 연결되면 나옵니다</span></div>
     </div>
   </details>
 
@@ -823,8 +828,15 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
       const scene = sc && sc.responseData && sc.responseData.currentProgramSceneName;
       if (!scene) return;
       const r = await ws.req("GetSceneItemList", { sceneName: scene });
-      const items = ((r && r.responseData && r.responseData.sceneItems) || []).filter(it => CAM_KINDS.includes(it.inputKind));
-      if (!items.length) { status("대기화면 (이 장면에 카메라가 없음)"); return; }
+      const all = (r && r.responseData && r.responseData.sceneItems) || [];
+      const pick = obsMap().fit || [];
+      let items;
+      if (pick.length) items = all.filter(it => pick.includes(it.sourceName));
+      else {                                                      // 고르지 않았으면 화면에 켜진 맨 위 카메라 하나
+        const cams = all.filter(it => CAM_KINDS.includes(it.inputKind) && it.sceneItemEnabled).sort((a, b) => b.sceneItemIndex - a.sceneItemIndex);
+        items = cams.slice(0, 1);
+      }
+      if (!items.length) { status(pick.length ? `대기화면 (「${scene}」 장면에 고른 화면이 없음)` : "대기화면 (이 장면에 켜진 카메라가 없음)"); return; }
       const keep = items.map(it => {
         const t = it.sceneItemTransform || {};
         return { id: it.sceneItemId, t: { positionX: t.positionX, positionY: t.positionY, rotation: t.rotation, scaleX: t.scaleX, scaleY: t.scaleY,
@@ -837,7 +849,7 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
           positionX: HOLE.x + HOLE.w / 2, positionY: HOLE.y + HOLE.h / 2, rotation: 0, alignment: 0,
           boundsType: "OBS_BOUNDS_SCALE_OUTER", boundsAlignment: 0, boundsWidth: HOLE.w + 4, boundsHeight: HOLE.h + 4,
           cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0 } });
-      status(`대기화면 · 카메라 ${items.length}개를 틀에 맞춤`);
+      status(`대기화면 · ${items.map(it => it.sourceName).join(", ")} 틀에 맞춤${pick.length ? "" : " (고른 화면이 없어 맨 위 카메라)"}`);
     } else {
       if (!saved) return;
       for (const it of saved.items) {
@@ -921,7 +933,7 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
     function connect() {
       wantOpen = true; clearTimeout(timer);
       const url = $("#wsUrl").value.trim(), pw = $("#wsPw").value;
-      LS.set("kkontu-ws", { url, pw, src: $("#rpSrc").value, open: true });
+      LS.set("kkontu-ws", { url, pw, open: true });
       try { sock = new WebSocket(url); } catch (e) { status("주소 오류", "bad"); return; }
       status("연결 중…");
       sock.onmessage = async e => {
@@ -933,7 +945,7 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
             d.authentication = await sha256b64((await sha256b64(pw + a.salt)) + a.challenge);
           }
           sock.send(JSON.stringify({ op: 1, d }));
-        } else if (m.op === 2) { ok = true; status("웹소켓 연결", "ok"); send(); setTimeout(() => toLua("status"), 300); setTimeout(() => rpSend("list"), 900); }
+        } else if (m.op === 2) { ok = true; status("웹소켓 연결", "ok"); send(); setTimeout(() => toLua("status"), 300); setTimeout(() => rpSend("list"), 900); setTimeout(paintSrcs, 600); }
         else if (m.op === 7) { const cb = pend[m.d.requestId]; if (cb) { delete pend[m.d.requestId]; cb(m.d); } }
         else if (m.op === 5) onEvent(m.d.eventType, m.d.eventData || {});
       };
@@ -973,14 +985,68 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
     } else if (type === "CustomEvent" && d.kkontu) command(d.kkontu);
   }
   const wsSaved = LS.get("kkontu-ws", null);
-  if (wsSaved) { $("#wsUrl").value = wsSaved.url || $("#wsUrl").value; $("#wsPw").value = wsSaved.pw || ""; $("#rpSrc").value = wsSaved.src || "하이라이트"; }
+  if (wsSaved) { $("#wsUrl").value = wsSaved.url || $("#wsUrl").value; $("#wsPw").value = wsSaved.pw || ""; }
+
+  // ───────── 이 PC의 OBS 소스 고르기 (PC마다 소스 이름이 달라서 패널에서 고르고 이 PC에 기억) ─────────
+  // kkontu-obsmap = { media: 리플레이 미디어 소스, fit: [대기화면 때 틀에 맞출 소스 이름들] }
+  // 예전 패널에 적어 둔 리플레이 소스 이름은 그대로 옮긴다
+  if (wsSaved && wsSaved.src && !LS.get("kkontu-obsmap", {}).media) LS.set("kkontu-obsmap", Object.assign(LS.get("kkontu-obsmap", {}), { media: wsSaved.src }));
+  function obsMap() { return LS.get("kkontu-obsmap", {}); }
+  function setObsMap(o) { LS.set("kkontu-obsmap", Object.assign(obsMap(), o)); }
+  function rpMedia() { return obsMap().media || (rp && rp.media) || "하이라이트"; }
+  // 화면이 없는 소스(소리·글자·색)는 목록에서 뺀다
+  const NOT_SCREEN = /audio|_input_capture$|_output_capture$|^text_|^color_source|^browser_source$/;
+  async function paintSrcs() {
+    if (!ws.ok) return;
+    const r = await ws.req("GetInputList");
+    const inputs = ((r && r.responseData && r.responseData.inputs) || []).filter(i => i.inputName !== "kkontu_명령");
+    const escH = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    // 리플레이 미디어 소스: 미디어 소스(ffmpeg_source)만. 아직 안 골랐으면 스크립트에 적힌 것
+    const medias = inputs.filter(i => i.inputKind === "ffmpeg_source").map(i => i.inputName);
+    const cur = rpMedia();
+    $("#rpSrc").innerHTML = !medias.length ? `<option value="">미디어 소스가 없습니다 — OBS 에 「미디어 소스」를 하나 만드세요</option>`
+      : (medias.includes(cur) ? "" : `<option value="">— 고르세요 (「${escH(cur)}」 소스가 이 PC에 없음) —</option>`)
+        + medias.map(n => `<option value="${escH(n)}"${n === cur ? " selected" : ""}>${escH(n)}</option>`).join("");
+    // 대기화면 때 틀에 맞출 화면: 지금 송출 장면에 든 화면 소스만(카메라를 위로). 장면을 바꿨으면 「목록 새로고침」
+    const sc = await ws.req("GetCurrentProgramScene");
+    const scene = (sc && sc.responseData && sc.responseData.currentProgramSceneName) || "";
+    const si = scene ? await ws.req("GetSceneItemList", { sceneName: scene }) : null;
+    const isCam = i => CAM_KINDS.includes(i.inputKind) ? 1 : 0;
+    const seen = new Set();
+    const screens = ((si && si.responseData && si.responseData.sceneItems) || [])
+      .filter(i => i.inputKind && !NOT_SCREEN.test(i.inputKind) && !seen.has(i.sourceName) && seen.add(i.sourceName))
+      .map(i => ({ inputName: i.sourceName, inputKind: i.inputKind, on: i.sceneItemEnabled }))
+      .sort((a, b) => (isCam(b) - isCam(a)) || a.inputName.localeCompare(b.inputName, "ko"));
+    for (const n of obsMap().fit || []) if (!seen.has(n)) screens.push({ inputName: n, inputKind: "", on: false, away: true });   // 다른 장면에 있는 고른 것도 보여 줌
+    const fit = obsMap().fit || [];
+    $("#fitSrcs").innerHTML = screens.length ? screens.map(i =>
+      `<label class="c"><input type="checkbox" data-fit="${escH(i.inputName)}"${fit.includes(i.inputName) ? " checked" : ""}>${escH(i.inputName)}${isCam(i) ? ' <span class="kbd">카메라</span>' : ""}${i.away ? ' <span class="kbd">이 장면에 없음</span>' : i.on ? "" : ' <span class="kbd">숨김</span>'}</label>`).join("")
+      : `<span class="hint">「${escH(scene)}」 장면에 화면 소스가 없습니다</span>`;
+    $("#fitScene").textContent = scene ? `지금 송출 장면 「${scene}」에 든 것` : "";
+    $$("#fitSrcs input").forEach(c => c.onchange = () => { setObsMap({ fit: $$("#fitSrcs input").filter(x => x.checked).map(x => x.dataset.fit) }); srcNote(medias); });
+    srcNote(medias);
+  }
+  function srcNote(medias) {
+    const cur = rpMedia(), fit = obsMap().fit || [], miss = [];
+    if (!medias.includes(cur)) miss.push("리플레이 미디어 소스");
+    if (!fit.length) miss.push("대기화면 화면 (안 고르면 켜진 맨 위 카메라 하나)");
+    $("#srcNote").textContent = miss.length ? "아직 안 고른 것: " + miss.join(" · ") + ". 한 번 고르면 이 PC에 기억됩니다."
+      : `리플레이 「${cur}」 · 대기화면 「${fit.join("」「")}」 — 이 PC에 기억됨`;
+  }
+  $("#rpSrc").onchange = e => {
+    const n = e.target.value; if (!n) return;
+    setObsMap({ media: n });
+    rpSend("media", n);                                           // kkontu_replay.lua 의 「재생할 미디어 소스」도 같이 바꾼다
+    paintSrcs();
+  };
+  $("#srcRe").onclick = e => { e.preventDefault(); paintSrcs(); };
   $("#wsGo").onclick = () => ws.connect();
   $("#wsOff").onclick = () => ws.close();
   if (wsSaved && wsSaved.open) ws.connect();
 
   // ───────── 리플레이: kkontu_replay.lua 와 「kkontu_명령」 설정으로 주고받기 ─────────
   // 패널 → 스크립트: rp_cmd / rp_arg / rp_n,  스크립트 → 패널: rp_state(JSON) / rp_out_n
-  let rp = null, rpQueue = [], rpBusy = false, lastRpOut = null;
+  let rp = null, rpQueue = [], rpBusy = false, lastRpOut = null, rpMediaSent = false;
   function rpSend(cmd, arg) {
     if (!ws.ok) return false;
     rpQueue.push([cmd, String(arg ?? "")]);
@@ -998,6 +1064,8 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
     if (!s.rp_state || s.rp_out_n === lastRpOut) return;
     lastRpOut = s.rp_out_n;
     try { rp = JSON.parse(s.rp_state); } catch (e) { return; }
+    const want = obsMap().media;                                  // 이 PC에서 고른 것과 스크립트 설정이 다르면 스크립트를 맞춘다
+    if (want && rp.media != null && rp.media !== want && !rpMediaSent) { rpMediaSent = true; rpSend("media", want); }
     paintRp();
   }
   // 저장 목록: 「현재 라운드」 = 마지막 라운드 시작 뒤 저장분(라운드를 새로 시작하면 비워짐),
@@ -1008,11 +1076,14 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
     $$("#rpTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === rpTab));
     if (!rp) return;
     const inMatch = rp.files.filter(f => f.m === rp.m), inRound = rp.files.filter(f => f.q === rp.seq);
-    const sig = JSON.stringify([rpTab, rp.m, rp.r, rp.seq, rp.playing, rp.cams, inMatch, rp.sec]);
+    const sig = JSON.stringify([rpTab, rp.m, rp.r, rp.seq, rp.playing, rp.cams, inMatch, rp.sec, rp.folder]);
     if (!force && sig === rpSig) return;
     rpSig = sig;
     const escH = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     $("#rpSec").textContent = `체크한 카메라만 저장 · ${rp.sec}초`;
+    // 스크립트가 옛것(폴더를 안 보냄)이면 아무것도 안 띄운다
+    $("#rpFolder").textContent = rp.folder === undefined ? "" : rp.folder ? `저장 위치: ${rp.folder}` : "리플레이 폴더가 정해지지 않았습니다";
+    $("#rpFolder").style.color = rp.folder ? "" : "#f87171";
     $("#rpCams").innerHTML = rp.cams.length ? rp.cams.map(c =>
       `<label class="c"><input type="checkbox" data-cam="${escH(c.name)}"${c.on ? " checked" : ""}>${escH(c.name)}</label>`).join("")
       : `<span class="hint">Source Record 필터가 걸린 카메라 소스가 없습니다</span>`;
@@ -1046,13 +1117,13 @@ label.c input { width: 16px; height: 16px; min-height: 0; flex: 0 0 16px; margin
   let lastPlaying = null;
   setInterval(async () => {
     if (!ws.ok) return;
-    const r = await ws.req("GetMediaInputStatus", { inputName: $("#rpSrc").value });
+    const r = await ws.req("GetMediaInputStatus", { inputName: rpMedia() });
     if (!r || !r.requestStatus.result) return;
     const playing = r.responseData.mediaState === "OBS_MEDIA_STATE_PLAYING";
     replayPlaying = playing;
     if (!$("#autoBadge").checked || playing === lastPlaying) return;
     lastPlaying = playing;
-    const s = await ws.req("GetInputSettings", { inputName: $("#rpSrc").value });
+    const s = await ws.req("GetInputSettings", { inputName: rpMedia() });
     if (s && s.requestStatus.result) st.replay.speed = s.responseData.inputSettings.speed_percent || 100;
     if (playing !== !!st.show.replay) { st.show.replay = playing; send(); }
   }, 500);

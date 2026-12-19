@@ -69,6 +69,7 @@ bash ~/kkontu-overlay/mac/install_offline.command
 - **리플레이 저장 키**: Source Record 저장 키는 윈도우처럼 **control+H** 로 둔다. **⌘H 는 맥에서 OBS 창을 숨기는 키**라 쓰지 않는다.
   스크립트의 「Source Record 저장 키」 칸에는 `Ctrl+H` 그대로 (⌘ 를 꼭 써야 하면 `Cmd+H` 처럼 적는다). 대신 누르기는 맥에서 아직 확인하지 못했다.
 - **리플레이 소리 소스**: 목록에 맥의 오디오 입력·캡처 장치도 나온다 (2026-12-11 추가).
+- **리플레이 소스·대기화면 카메라**: 소스 이름이 윈도우와 다르니, 패널 「OBS 웹소켓 연결」 아래 「이 PC의 OBS 소스 고르기」에서 리플레이 미디어 소스와 대기화면 뒤 카메라를 한 번 고른다 (그 맥에 기억된다).
 - **하이라이트 묶음(VLC 소스)**: 맥에는 VLC 앱(`/Applications/VLC.app`)이 깔려 있어야 OBS 에 VLC 소스가 생긴다.
 - **Source Record**: 맥용(.pkg) 플러그인을 따로 깐다.
 - **스트림덱(울란지 D200)**: 키 13개가 전부 꼰투 플러그인 동작이라(단축키가 아님) 맥에서도 같다. 플러그인 폴더만 맥 위치(`~/Library/Application Support/Ulanzi/UlanziDeck/Plugins/`)로 간다.

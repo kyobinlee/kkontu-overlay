@@ -5,6 +5,7 @@
 //     quiet : 창을 띄우지 않고 결과를 글로 돌려준다 (에이전트용)
 // 하는 일: ① OBS 설정 백업  ② 브라우저 소스 「꼰투 오버레이」를 고른 장면 맨 위에 추가  ③ 독 「꼰투 패널」 등록
 //          ④ Lua 스크립트 두 개(단축키·리플레이)를 OBS 도구 > 스크립트에 등록 (단축키는 HTML 방식, 리플레이 폴더는 ~/Movies/꼰투_리플레이)
+//          ⑤ 리플레이 미디어 소스 「하이라이트」(오버레이 아래·숨김·1920×1080)와 스팅어 전환 「하이라이트」(media/highlight_stinger.mov) 만들기
 // 주의: 2026-11-29 윈도우에서 써서 맥에서 돌려 보지 못했다. 안 되면 mac/README.md 의 「손으로 넣기」.
 ObjC.import('Foundation');
 
@@ -103,6 +104,53 @@ function run(argv) {
       show_transition: { duration: 0 }, hide_transition: { duration: 0 }, private_settings: {} });
     changes.push('장면 「' + sc.name + '」 맨 위에 넣기');
   });
+
+  // 리플레이 미디어 소스 「하이라이트」: 고른 장면마다 오버레이 바로 아래에, 평소 숨김, 1920×1080 에 맞춤
+  // (리플레이 스크립트가 지금 송출 장면 안의 이 소스를 켜고 끈다. 이미 있으면 그대로 둔다)
+  var MEDIA = '하이라이트';
+  var media = data.sources.filter(function (s) { return s.name === MEDIA; })[0];
+  if (!media) {
+    media = { prev_ver: 0, name: MEDIA, uuid: uuid(), id: 'ffmpeg_source', versioned_id: 'ffmpeg_source',
+      settings: { is_local_file: true, local_file: '', looping: false, clear_on_media_end: false, restart_on_activate: true, speed_percent: 100 },
+      mixers: 255, sync: 0, flags: 0, volume: 1.0, balance: 0.5, enabled: true, muted: false,
+      'push-to-mute': false, 'push-to-mute-delay': 0, 'push-to-talk': false, 'push-to-talk-delay': 0,
+      hotkeys: {}, deinterlace_mode: 0, deinterlace_field_order: 0, monitoring_type: 2, private_settings: {} };
+    data.sources.push(media);
+    changes.push('리플레이 미디어 소스 「' + MEDIA + '」 만들기');
+  }
+  scenes.forEach(function (sc) {
+    if (picked.indexOf(sc.name) < 0) return;
+    var st = sc.settings;
+    if (st.items.some(function (i) { return i.name === MEDIA; })) return;
+    var at = st.items.map(function (i) { return i.name; }).indexOf(SOURCE);
+    if (at < 0) at = st.items.length;
+    st.id_counter = st.items.reduce(function (a, i) { return Math.max(a, i.id || 0); }, st.id_counter || 0) + 1;
+    st.items.splice(at, 0, { name: MEDIA, source_uuid: media.uuid, visible: false, locked: false, rot: 0.0,
+      scale_ref: { x: 1920.0, y: 1080.0 }, align: 5, bounds_type: 2, bounds_align: 0, bounds_crop: false,
+      crop_left: 0, crop_top: 0, crop_right: 0, crop_bottom: 0, id: st.id_counter, group_item_backup: false,
+      pos: { x: 0.0, y: 0.0 }, scale: { x: 1.0, y: 1.0 }, bounds: { x: 1920.0, y: 1080.0 },
+      scale_filter: 'disable', blend_method: 'default', blend_type: 'normal',
+      show_transition: { duration: 0 }, hide_transition: { duration: 0 }, private_settings: {} });
+    changes.push('장면 「' + sc.name + '」 오버레이 아래에 「' + MEDIA + '」(숨김) 넣기');
+  });
+
+  // 리플레이가 뜰 때 나오는 스팅어 「하이라이트」 (윈도우 OBS 와 같은 영상·전환 지점 1000ms·소리 모니터+출력·트랙 매트 안 씀)
+  // 리플레이 스크립트는 화면 전환 목록의 첫 스팅어를 복사해 쓴다. 지금 쓰는 화면 전환(장면 바꿀 때)은 바꾸지 않는다
+  var STINGER = dir + '/media/highlight_stinger.mov';
+  data.transitions = data.transitions || [];
+  var sting = data.transitions.filter(function (t) { return t.id === 'obs_stinger_transition'; })[0];
+  if (exists(STINGER)) {
+    if (!sting) {
+      data.transitions.push({ name: '하이라이트', id: 'obs_stinger_transition',
+        settings: { path: STINGER, transition_point: 1000, audio_monitoring: 2 } });
+      changes.push('화면 전환에 스팅어 「하이라이트」 만들기');
+    } else if (!sting.settings || !sting.settings.path || /^[A-Za-z]:[\\/]/.test(sting.settings.path) || !exists(sting.settings.path)) {
+      sting.settings = sting.settings || {};
+      sting.settings.path = STINGER;
+      if (!sting.settings.transition_point) sting.settings.transition_point = 1000;
+      changes.push('스팅어 「' + sting.name + '」 영상 경로 맞추기');
+    }
+  }
 
   // Lua 스크립트 등록 (OBS 는 장면 모음 파일의 modules.scripts-tool 에 경로·설정을 둔다)
   data.modules = data.modules || {};
